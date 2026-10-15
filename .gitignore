@@ -1,0 +1,17 @@
+# secrets and local settings (passwords, service key, API keys live here, never in git)
+.env
+*.env.local
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# raw eval outputs (the curated results the dashboard uses are committed)
+eval/results/raw/
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
