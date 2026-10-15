@@ -28,6 +28,7 @@ import psycopg2
 from flask import (Flask, request, session, redirect, url_for, render_template,
                    flash, send_file, abort)
 from fpdf import FPDF
+from werkzeug.utils import secure_filename
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -46,18 +47,21 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 # WITHDRAWN and REJECTED applications do not block a fresh application.
 ACTIVE_STATUSES = ("PENDING", "APPROVED", "DEEMED_APPROVED")
 
-SMS_GATEWAY_URL = config.get("app", "sms_gateway_url")
+SMS_GATEWAY_URL = os.environ.get("SMS_GATEWAY_URL") or config.get("app", "sms_gateway_url")
 OTP_VALIDITY_SECONDS = config.getint("app", "otp_validity_seconds")
-UPLOAD_DIR = config.get("app", "upload_dir")
+UPLOAD_DIR = os.environ.get("UPLOAD_DIR") or config.get("app", "upload_dir")
 SCHEME_DEADLINE = datetime.strptime(config.get("pension", "scheme_deadline"),
                                     "%Y-%m-%d %H:%M")
 MIN_AGE = config.getint("pension", "min_age")
 SLA_DAYS = config.getint("pension", "sla_days")
 
+GENDERS = ["Male", "Female", "Other"]
+MARITAL_STATUSES = ["Married", "Unmarried", "Widowed"]
+MAX_PLAUSIBLE_AGE = 110
 BLOCKS = ["Sonari", "Rajapara", "Dhemaji Pathar", "Borgaon", "Namti", "Khelua"]
 
 import logging
-_logdir = "/var/log/sewasetu"
+_logdir = os.environ.get("LOG_DIR", "/var/log/sewasetu")
 try:
     os.makedirs(_logdir, exist_ok=True)
     _fh = logging.FileHandler(os.path.join(_logdir, "sewasetu-app.log"))
@@ -70,8 +74,8 @@ except Exception:
 
 def get_db():
     return psycopg2.connect(
-        host=config.get("database", "host"),
-        port=config.get("database", "port"),
+        host=os.environ.get("DB_HOST") or config.get("database", "host"),
+        port=os.environ.get("DB_PORT") or config.get("database", "port"),
         dbname=config.get("database", "name"),
         user=config.get("database", "user"),
         password=config.get("database", "password"),
@@ -154,9 +158,19 @@ def validate_application(data, doc_path):
         "dob": None,
     }
     for label, key in (("full name", "applicant_name"), ("village", "village"),
-                       ("block", "block"), ("bank account", "bank_account")):
+                       ("block", "block"), ("bank account", "bank_account"),
+                       ("IFSC", "ifsc"), ("gender", "gender"),
+                       ("marital status", "marital_status")):
         if not cleaned[key]:
             errors.append("%s is required" % label)
+    if cleaned["applicant_name"] and (len(cleaned["applicant_name"]) < 2 or
+                                      re.search(r"[0-9<>@#$%^&*()=+\[\]{}|\\/;:\"~`_!?]",
+                                                cleaned["applicant_name"])):
+        errors.append("full name must be a real name (letters only, no digits or symbols)")
+    if cleaned["gender"] and cleaned["gender"] not in GENDERS:
+        errors.append("gender must be one of: " + ", ".join(GENDERS))
+    if cleaned["marital_status"] and cleaned["marital_status"] not in MARITAL_STATUSES:
+        errors.append("marital status must be one of: " + ", ".join(MARITAL_STATUSES))
     if cleaned["block"] and cleaned["block"] not in BLOCKS:
         errors.append("block must be one of: " + ", ".join(BLOCKS))
     if cleaned["bank_account"] and not re.fullmatch(r"\d{9,18}", cleaned["bank_account"]):
@@ -168,8 +182,11 @@ def validate_application(data, doc_path):
         errors.append("date of birth must be given as DD/MM/YYYY")
     else:
         cleaned["dob"] = dob
-        if age_on(dob, now_ist().date()) < MIN_AGE:
+        age = age_on(dob, now_ist().date())
+        if age < MIN_AGE:
             errors.append("applicant must be %d years of age or above" % MIN_AGE)
+        elif age > MAX_PLAUSIBLE_AGE:
+            errors.append("date of birth looks wrong (age would be %d); please re-check it" % age)
     if not cleaned["doc_path"]:
         errors.append("age proof document is required")
     if now_ist() > SCHEME_DEADLINE:
@@ -339,7 +356,7 @@ def upload():
         if f is None or f.filename == "":
             flash("Please choose a file to upload (JPG, PNG or PDF, up to 5 MB).")
             return render_template("upload.html")
-        filename = f.filename.lower()
+        filename = secure_filename(f.filename).lower()
         content = f.read()
         if not filename.rsplit(".", 1)[-1] in ("pdf", "jpg", "jpeg", "png"):
             flash("Please upload a JPG, PNG or PDF file.")
@@ -388,8 +405,13 @@ def handle_submission():
               "apply afresh." % (existing[1], existing[2]))
         return redirect(url_for("index"))
 
-    new_id, app_no = create_application(cur, mobile, cleaned)
-    conn.commit()
+    try:
+        new_id, app_no = create_application(cur, mobile, cleaned)
+        conn.commit()
+    except psycopg2.errors.UniqueViolation:
+        conn.rollback(); cur.close(); conn.close()
+        flash("An application already exists for this mobile number.")
+        return redirect(url_for("index"))
     cur.close(); conn.close()
 
     session.pop("form_data", None)
