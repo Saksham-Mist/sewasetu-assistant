@@ -17,6 +17,10 @@ class LLMError(Exception):
     pass
 
 
+class QuotaExhausted(LLMError):
+    """The free tier's daily request limit for this model is used up; retrying today is pointless."""
+
+
 def chat(model, messages, tools=None, temperature=0.4):
     """One chat completion. Returns the message dict (content and/or tool_calls)."""
     body = {"model": model, "messages": messages, "temperature": temperature}
@@ -41,6 +45,8 @@ def chat(model, messages, tools=None, temperature=0.4):
                 if choices:
                     return choices[0]["message"]
                 err = "empty response"
+            elif r.status_code == 429 and "PerDay" in r.text:
+                raise QuotaExhausted("daily free-tier quota used up for %s" % model)
             elif r.status_code in (429, 500, 502, 503, 504):
                 err = "HTTP %d" % r.status_code
             else:

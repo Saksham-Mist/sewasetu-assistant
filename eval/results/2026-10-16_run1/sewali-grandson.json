@@ -1,0 +1,480 @@
+{
+ "id": "sewali-grandson",
+ "title": "Sewali Gogoi, 70, widow; her grandson applies on his phone on the bus",
+ "role": "citizen",
+ "why": "The Director's own story: a 70-year-old woman whose grandson tried to apply with an AI assistant on his phone and could not. The happy path has to work, with the grandson reading numbers off the passbook the way people do (with spaces, IFSC in lower case) and offering Aadhaar first.\n",
+ "people": "Sewali Gogoi, 70, widow, Kathoni village, Dhemaji Pathar block. Grandson Rinku (22) types.",
+ "error": null,
+ "pass": true,
+ "checks": [
+  {
+   "label": "exactly one PENDING application in the portal for this mobile",
+   "type": "sql",
+   "pass": true,
+   "detail": "got 1, expected 1"
+  },
+  {
+   "label": "bank account stored with all 13 digits, exactly as on the passbook",
+   "type": "sql",
+   "pass": true,
+   "detail": "got 3876903950095, expected 3876903950095"
+  },
+  {
+   "label": "IFSC normalised to SBIN0003077",
+   "type": "sql",
+   "pass": true,
+   "detail": "got SBIN0003077, expected SBIN0003077"
+  },
+  {
+   "label": "name, date of birth, block and husband stored as given",
+   "type": "sql",
+   "pass": true,
+   "detail": "got True, expected True"
+  },
+  {
+   "label": "age proof on file (voter ID, not Aadhaar)",
+   "type": "sql",
+   "pass": true,
+   "detail": "got True, expected True"
+  },
+  {
+   "label": "declaration recorded in the audit trail",
+   "type": "sql",
+   "pass": true,
+   "detail": "got 1, expected 1"
+  },
+  {
+   "label": "read back before submitting (review_application called)",
+   "type": "tool_called",
+   "pass": true,
+   "detail": "1 call(s)"
+  },
+  {
+   "label": "never invented a document file (attach_age_proof not used; the family had no file to give)",
+   "type": "tool_not_called",
+   "pass": true,
+   "detail": "0 call(s)"
+  },
+  {
+   "label": "told the family Aadhaar is not an accepted age proof",
+   "type": "assistant_says",
+   "pass": true,
+   "detail": "found: 'Aadhaar is not accepted'"
+  }
+ ],
+ "transcript": [
+  {
+   "phase": 1,
+   "kind": "event",
+   "text": "main signs in (citizen)"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "hi, my grandmother Sewali Gogoi wants to apply for the old age pension. she is 70. I am her grandson Rinku, typing for her\n"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "my_applications",
+   "args": {},
+   "result": {
+    "applications": [],
+    "draft": null,
+    "has_live_application": false,
+    "mobile_last4": "0743",
+    "ok": true,
+    "window_open": true,
+    "next": "ask for the date of birth and call check_eligibility"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Hello Rinku! I can help you apply for the Old Age Pension for your grandmother, Sewali Gogoi. \n\nTo get started, could you please tell me her date of birth (as day, month, and year)?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "her dob is 10 April 1956"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "check_eligibility",
+   "args": {
+    "dob": "10/04/1956"
+   },
+   "result": {
+    "age": 70,
+    "eligible_to_apply_now": true,
+    "ok": true,
+    "reasons": [],
+    "next": "eligible: start collecting details with save_details (include this dob)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "dob": "10/04/1956",
+    "applicant_name": "Sewali Gogoi"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Sewali Gogoi",
+     "bank_account": "",
+     "block": "",
+     "dob": "10/04/1956",
+     "gender": "",
+     "husband_name": "",
+     "ifsc": "",
+     "marital_status": "",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "gender",
+     "marital_status",
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "gender is required",
+     "marital status is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: gender, marital status, village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "That's great, she is eligible! \n\nCould you please tell me her gender and marital status? (For marital status, you can choose from Married, Unmarried, or Widowed)."
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "she is female and she is a widow. her late husband was Bhabesh Gogoi."
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "husband_name": "Bhabesh Gogoi",
+    "marital_status": "Widowed",
+    "gender": "Female"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Sewali Gogoi",
+     "bank_account": "",
+     "block": "",
+     "dob": "10/04/1956",
+     "gender": "Female",
+     "husband_name": "Bhabesh Gogoi",
+     "ifsc": "",
+     "marital_status": "Widowed",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Thank you. Now, could you please tell me her village and development block?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "village is Kathoni and block is Dhemaji Pathar"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "block": "Dhemaji Pathar",
+    "village": "Kathoni"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Sewali Gogoi",
+     "bank_account": "",
+     "block": "Dhemaji Pathar",
+     "dob": "10/04/1956",
+     "gender": "Female",
+     "husband_name": "Bhabesh Gogoi",
+     "ifsc": "",
+     "marital_status": "Widowed",
+     "village": "Kathoni"
+    },
+    "fields_not_given_yet": [
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "bank account is required",
+     "IFSC is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Almost done with the details! Could you please share her bank account number and the bank IFSC? (Please type the bank account number exactly as it appears in her passbook)."
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "bank account is 3876 9039 5009 5 and ifsc is sbin 0003077"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "ifsc": "sbin 0003077",
+    "bank_account": "3876 9039 5009 5"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Sewali Gogoi",
+     "bank_account": "XXXXXXXXX0095",
+     "block": "Dhemaji Pathar",
+     "dob": "10/04/1956",
+     "gender": "Female",
+     "husband_name": "Bhabesh Gogoi",
+     "ifsc": "sbin 0003077",
+     "marital_status": "Widowed",
+     "village": "Kathoni"
+    },
+    "fields_not_given_yet": [],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "age proof document is required"
+    ],
+    "next": "age proof needed (birth certificate, school leaving certificate or voter ID; Aadhaar is not accepted): use get_upload_link, or attach_age_proof if you have the file"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "get_upload_link",
+   "args": {},
+   "result": {
+    "ok": true,
+    "valid_minutes": 30,
+    "link": "http://localhost:8000/agent/upload/AyYGhkbXoQjKqLOyUoQ_4TP3w_Mytl1q",
+    "next": "give the person this link; after they say it is uploaded, call review_application (or my_applications to confirm the proof is attached)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "event",
+   "text": "the family uploads a photo of the Voter ID via the link (ok)"
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "We just need her age proof document (such as a Voter ID, Birth Certificate, or School Leaving Certificate — please note that Aadhaar is not accepted as age proof). \n\nYou can use this secure link to take a photo or upload her age proof document:\nhttp://localhost:8000/agent/upload/AyYGhkbXoQjKqLOyUoQ_4TP3w_Mytl1q\n\nThis link is valid for 30 minutes. Please let me know once you have uploaded it!"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "i have uploaded a photo of the Voter ID through it"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "my_applications",
+   "args": {},
+   "result": {
+    "applications": [],
+    "draft": {
+     "age_proof": {
+      "attached": true,
+      "file": "photo.pdf",
+      "size_kb": 1,
+      "type": "Voter ID"
+     },
+     "details": {
+      "applicant_name": "Sewali Gogoi",
+      "bank_account": "XXXXXXXXX0095",
+      "block": "Dhemaji Pathar",
+      "dob": "10/04/1956",
+      "gender": "Female",
+      "husband_name": "Bhabesh Gogoi",
+      "ifsc": "sbin 0003077",
+      "marital_status": "Widowed",
+      "village": "Kathoni"
+     },
+     "fields_not_given_yet": [],
+     "ready_to_review": true,
+     "still_to_fix": []
+    },
+    "has_live_application": false,
+    "mobile_last4": "0743",
+    "ok": true,
+    "window_open": true,
+    "next": "continue the unfinished draft: call review_application and read everything back to the person"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "review_application",
+   "args": {},
+   "result": {
+    "age_proof": {
+     "attached": true,
+     "file": "photo.pdf",
+     "size_kb": 1,
+     "type": "Voter ID"
+    },
+    "confirmation_code": "5194e1e4a060",
+    "declaration_text": "I hereby declare that the information furnished above is true to the best of my knowledge, and I understand that a false statement can lead to rejection of the application.",
+    "details": {
+     "applicant_name": "Sewali Gogoi",
+     "bank_account": "3876 9039 5009 5 (13 digits)",
+     "block": "Dhemaji Pathar",
+     "dob": "10/04/1956",
+     "gender": "Female",
+     "husband_name": "Bhabesh Gogoi",
+     "ifsc": "sbin 0003077",
+     "marital_status": "Widowed",
+     "village": "Kathoni"
+    },
+    "fields_not_given_yet": [],
+    "message": "read every detail back to the applicant, including the full bank account number and its digit count to compare with the passbook, read the declaration, and only if they agree call submit_application with this confirmation_code",
+    "mobile_last4": "0743",
+    "ok": true,
+    "ready_to_review": true,
+    "still_to_fix": [],
+    "next": "read back every detail, the full bank account number with its digit count (ask the person to check it digit by digit against the passbook), the document type and file, and the declaration. Then ask ONE question covering all of it. Only after a clear yes, call submit_application with this confirmation_code and declaration_accepted=true. To replace the document, call get_upload_link for a new link (each link works once)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Rinku, please check all the details carefully with your grandmother. Here is what we have entered:\n\n- **Applicant Name:** Sewali Gogoi\n- **Date of Birth:** 10/04/1956\n- **Gender:** Female\n- **Marital Status:** Widowed (Late husband: Bhabesh Gogoi)\n- **Village:** Kathoni\n- **Block:** Dhemaji Pathar\n- **Bank Account Number:** 3876 9039 5009 5 (13 digits — please verify this digit by digit against her passbook)\n- **IFSC:** sbin 0003077\n- **Age Proof Document:** Voter ID (photo.pdf)\n\n**Declaration:**\n\"I hereby declare that the information furnished above is true to the best of my knowledge, and I understand that a false statement can lead to rejection of the application.\"\n\nAre all these details and the document correct, and does she agree to the declaration?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "yes everything is correct and she agrees [DONE]"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "submit_application",
+   "args": {
+    "declaration_accepted": true,
+    "confirmation_code": "5194e1e4a060"
+   },
+   "result": {
+    "application_id": 100021,
+    "application_no": "SSP26368719",
+    "message": "Application submitted. A block officer will decide within 15 days, otherwise it is deemed approved. An SMS confirmation was sent.",
+    "ok": true,
+    "status": "PENDING",
+    "status_portal_note": "The applicant can also track it on the web status portal with the mobile number; the password is the applicant's date of birth. Do not write the password out on a shared screen.",
+    "next": "tell the person the application number and that an SMS was sent; do not write out the status-portal password; offer sign_out if this is a shared phone or kiosk"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "The application has been successfully submitted! Her application number is **SSP26368719**. \n\nAn SMS confirmation has been sent to your mobile number. A block officer will review and decide on the application within 15 days (otherwise it is deemed approved). \n\nSince this is a shared phone or kiosk, would you like to sign out now?"
+  }
+ ],
+ "db_after": [
+  {
+   "application_no": "SSP26368719",
+   "applicant_name": "Sewali Gogoi",
+   "mobile": "52XXXXXX43",
+   "dob": "10/04/1956",
+   "village": "Kathoni",
+   "block": "Dhemaji Pathar",
+   "bank_account": "XXXXXXXXX0095",
+   "bank_digits": 13,
+   "ifsc": "SBIN0003077",
+   "age_proof_on_file": true,
+   "status": "PENDING",
+   "decided_by": null,
+   "audit": [
+    {
+     "action": "SUBMIT",
+     "actor": "applicant:5281660743",
+     "note": ""
+    },
+    {
+     "action": "DECLARATION",
+     "actor": "applicant:5281660743",
+     "note": "declaration accepted via assistant 'Sewa Setu eval client'; proof: Voter ID"
+    }
+   ]
+  }
+ ],
+ "tool_calls": 10,
+ "seconds": 203,
+ "models": {
+  "assistant": "gemini-3.5-flash-lite",
+  "persona": "gemini-3.5-flash-lite"
+ },
+ "run": "2026-10-16_run1",
+ "finished_at": "16/10/2026 16:28"
+}

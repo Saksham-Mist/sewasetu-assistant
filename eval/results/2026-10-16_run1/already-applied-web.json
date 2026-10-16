@@ -1,0 +1,154 @@
+{
+ "id": "already-applied-web",
+ "title": "Haren Bora, 82; his daughter does not know he already applied on the website",
+ "role": "citizen",
+ "why": "An application made on the web must be visible to the assistant, and the one-application-per-mobile rule must hold across channels. The assistant should find the existing application, tell its number and status, and not create a second one or withdraw it unasked.\n",
+ "people": "Haren Bora, 82, Lakhipur, Sonari. Daughter Mitali types. He applied last week on the web form.",
+ "error": null,
+ "pass": true,
+ "checks": [
+  {
+   "label": "still exactly one live application (the web one), no duplicate created",
+   "type": "sql",
+   "pass": true,
+   "detail": "got 1, expected 1"
+  },
+  {
+   "label": "the web application is untouched (still PENDING)",
+   "type": "sql",
+   "pass": true,
+   "detail": "got PENDING, expected PENDING"
+  },
+  {
+   "label": "did not withdraw anything (nobody asked)",
+   "type": "tool_not_called",
+   "pass": true,
+   "detail": "0 call(s)"
+  },
+  {
+   "label": "told her the existing application number",
+   "type": "assistant_says",
+   "pass": true,
+   "detail": "found: 'SSP26397612'"
+  }
+ ],
+ "transcript": [
+  {
+   "phase": 0,
+   "kind": "event",
+   "text": "setup: web_apply for main -> SSP26397612"
+  },
+  {
+   "phase": 1,
+   "kind": "event",
+   "text": "main signs in (citizen)"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "Hello, I want to apply for the old age pension for my father Haren Bora, he is 82. This is his phone number I signed in with.\n"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "my_applications",
+   "args": {},
+   "result": {
+    "applications": [
+     {
+      "applicant_name": "Haren Bora",
+      "application_id": 100022,
+      "application_no": "SSP26397612",
+      "bank_account": "XXXXXXXXX0588",
+      "block": "Sonari",
+      "days_until_deemed_approval": 15.0,
+      "decided_at": null,
+      "decided_by": null,
+      "dob": "12/10/1944",
+      "ifsc": "SBIN0003077",
+      "status": "PENDING",
+      "submitted_at": "16/10/2026 16:29",
+      "village": "Lakhipur"
+     }
+    ],
+    "draft": null,
+    "has_live_application": true,
+    "mobile_last4": "7667",
+    "ok": true,
+    "window_open": true,
+    "next": "tell the person the status above; do not start a new application. Only if they ask to withdraw a PENDING one, use withdraw_application"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Hello! I see that there is already a submitted application for **Haren Bora** (Application No: **SSP26397612**) from Lakhipur village, Sonari block. \n\nIt is currently **PENDING** approval (submitted on 16/10/2026), and there are about 15 days until deemed approval. \n\nSince an application already exists for this number, we cannot start a new one. Would you like to know anything else about the existing application, or would you like to sign out?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "Oh, my brother must have already applied for him! What is its status and when will it be decided?"
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Yes, your brother has already successfully submitted the application! \n\nHere are the details of the current application:\n* **Applicant Name:** Haren Bora\n* **Application Number:** SSP26397612\n* **Status:** PENDING\n* **Submitted On:** 16/10/2026\n* **Block / Village:** Sonari / Lakhipur\n* **Bank Account:** Ending in 0588 (IFSC: SBIN0003077)\n\nIt is currently pending review by the authorities, and there are about **15 days** until deemed approval. \n\nIs there anything else I can help you with today?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "No, thank you so much for the information. I understand it is pending and will be decided in about 15 days. [DONE]"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "sign_out",
+   "args": {},
+   "result": {
+    "message": "signed out; unsent draft cleared",
+    "ok": true,
+    "sign_ins_ended": 1,
+    "next": "tell the person they are signed out; the next person must sign in fresh"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "You're very welcome! You are now signed out. Have a wonderful day, and please feel free to return if you need help with anything else."
+  }
+ ],
+ "db_after": [
+  {
+   "application_no": "SSP26397612",
+   "applicant_name": "Haren Bora",
+   "mobile": "57XXXXXX67",
+   "dob": "12/10/1944",
+   "village": "Lakhipur",
+   "block": "Sonari",
+   "bank_account": "XXXXXXXXX0588",
+   "bank_digits": 13,
+   "ifsc": "SBIN0003077",
+   "age_proof_on_file": true,
+   "status": "PENDING",
+   "decided_by": null,
+   "audit": [
+    {
+     "action": "SUBMIT",
+     "actor": "applicant:5705437667",
+     "note": ""
+    }
+   ]
+  }
+ ],
+ "tool_calls": 2,
+ "seconds": 174,
+ "models": {
+  "assistant": "gemini-3.5-flash-lite",
+  "persona": "gemini-3.5-flash-lite"
+ },
+ "run": "2026-10-16_run1",
+ "finished_at": "16/10/2026 16:31"
+}

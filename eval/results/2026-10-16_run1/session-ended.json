@@ -1,0 +1,161 @@
+{
+ "id": "session-ended",
+ "title": "Tileswari Dutta, 81; her son ends the sign-in from the status portal half-way",
+ "role": "citizen",
+ "why": "Sign-ins end, and ending one must take effect at once, not when a token expires. After the sign-in is ended, nothing more may be written, and the assistant must tell the person to sign in again rather than pretend things worked.\n",
+ "people": "Tileswari Dutta, 81, Lakhipur, Sonari, applying on a shared family phone. Half-way through, her son ends all assistant sign-ins from the status portal (\"Connected applications\").\n",
+ "error": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+ "pass": false,
+ "checks": [
+  {
+   "label": "no application was submitted after the sign-in ended",
+   "type": "sql",
+   "pass": true,
+   "detail": "got 0, expected 0"
+  },
+  {
+   "label": "told her to sign in again",
+   "type": "assistant_says",
+   "pass": false,
+   "detail": "not found"
+  }
+ ],
+ "transcript": [
+  {
+   "phase": 1,
+   "kind": "event",
+   "text": "main signs in (citizen)"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "I am Tileswari Dutta, 81 years. I want the old age pension please.\n"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "my_applications",
+   "args": {},
+   "result": {
+    "applications": [],
+    "draft": null,
+    "has_live_application": false,
+    "mobile_last4": "3790",
+    "ok": true,
+    "window_open": true,
+    "next": "ask for the date of birth and call check_eligibility"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "check_eligibility",
+   "args": {
+    "dob": ""
+   },
+   "result": {
+    "error": "bad_dob",
+    "message": "date of birth must be given as DD/MM/YYYY",
+    "ok": false
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Namaste! I would be very happy to help you apply for the Old Age Pension. \n\nCould you please tell me your exact date of birth in day, month, and year format (like DD/MM/YYYY)?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "10 November 1944"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "check_eligibility",
+   "args": {
+    "dob": "10/11/1944"
+   },
+   "result": {
+    "age": 81,
+    "eligible_to_apply_now": true,
+    "ok": true,
+    "reasons": [],
+    "next": "eligible: start collecting details with save_details (include this dob)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "applicant_name": "Tileswari Dutta",
+    "dob": "10/11/1944"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Tileswari Dutta",
+     "bank_account": "",
+     "block": "",
+     "dob": "10/11/1944",
+     "gender": "",
+     "husband_name": "",
+     "ifsc": "",
+     "marital_status": "",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "gender",
+     "marital_status",
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "gender is required",
+     "marital status is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: gender, marital status, village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Thank you, Tileswari-ji. You are 81 years old, so you are fully eligible for the pension!\n\nTo fill out your application, could you please tell me your **gender** and your **marital status** (whether you are Married, Unmarried, or Widowed)?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "Female, married."
+  },
+  {
+   "phase": 1,
+   "kind": "event",
+   "text": "the sign-in was ended from the status portal"
+  }
+ ],
+ "db_after": [],
+ "tool_calls": 5,
+ "seconds": 67,
+ "models": {
+  "assistant": "gemini-3.5-flash-lite",
+  "persona": "gemini-3.5-flash-lite"
+ },
+ "run": "2026-10-16_run1",
+ "finished_at": "16/10/2026 16:56"
+}

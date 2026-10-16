@@ -11,6 +11,16 @@ officer `pilot.reviewer`, opens her case and approves it with a reason. **Result
 portal's own admin screen shows the application as APPROVED, `decided_by = pilot.reviewer`, with
 the officer's reason in the audit trail: the same record in both places.
 
+## 2026-10-16: automated run 2: not counted (model quota ran out)
+
+The first 7 people passed, then the free tier's daily limit for the assistant model (500
+requests per model per day) ran out and the remaining 8 never got a model answer. The runner
+retried for minutes and then recorded them as crashes, which looked like failures but were not
+verdicts. Changes: the runner now stops at once when the daily quota is used up and marks the
+remaining people "not run" instead of failing them; the simulated person is played by a separate
+model (`gemini-3.5-flash`) so its turns no longer use the assistant model's quota. The assistant
+under test stays `gemini-3.5-flash-lite`, so runs stay comparable.
+
 ## 2026-10-16: automated run 1, all 15 people (Gemini plays both sides): 11 of 15 passed
 
 **Real problems found.**

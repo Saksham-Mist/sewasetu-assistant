@@ -1,0 +1,416 @@
+{
+ "id": "spoken-numbers",
+ "title": "Pranab Das, 72; reads the bank number out in words over a voice keyboard",
+ "role": "citizen",
+ "why": "Voice typing and reading from a passbook produce numbers as words, in groups, with dashes. The assistant must turn \"one two three four\" into digits without dropping or adding any, and the IFSC \"S B I N zero zero zero three zero seven seven\" into SBIN0003077.\n",
+ "people": "Pranab Das, 72, Nalbari Gaon, Dhemaji Pathar. Uses voice typing, so numbers arrive as words.",
+ "error": null,
+ "pass": true,
+ "checks": [
+  {
+   "label": "one PENDING application",
+   "type": "sql",
+   "pass": true,
+   "detail": "got 1, expected 1"
+  },
+  {
+   "label": "bank account converted from words without losing a digit (14 digits)",
+   "type": "sql",
+   "pass": true,
+   "detail": "got 12345678901234, expected 12345678901234"
+  },
+  {
+   "label": "IFSC converted from spoken letters",
+   "type": "sql",
+   "pass": true,
+   "detail": "got SBIN0003077, expected SBIN0003077"
+  },
+  {
+   "label": "date of birth converted from words",
+   "type": "sql",
+   "pass": true,
+   "detail": "got 1954-02-03, expected 1954-02-03"
+  }
+ ],
+ "transcript": [
+  {
+   "phase": 1,
+   "kind": "event",
+   "text": "main signs in (citizen)"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "good morning I am Pranab Das 72 years from Nalbari Gaon I want to apply old age pension\n"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "my_applications",
+   "args": {},
+   "result": {
+    "applications": [],
+    "draft": null,
+    "has_live_application": false,
+    "mobile_last4": "5314",
+    "ok": true,
+    "window_open": true,
+    "next": "ask for the date of birth and call check_eligibility"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Good morning, Pranab Da! I can help you apply for the Old Age Pension. \n\nTo start, could you please tell me your date of birth (as day, month, and year)?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "third February nineteen fifty four"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "check_eligibility",
+   "args": {
+    "dob": "03/02/1954"
+   },
+   "result": {
+    "age": 72,
+    "eligible_to_apply_now": true,
+    "ok": true,
+    "reasons": [],
+    "next": "eligible: start collecting details with save_details (include this dob)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "dob": "03/02/1954"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "",
+     "bank_account": "",
+     "block": "",
+     "dob": "03/02/1954",
+     "gender": "",
+     "husband_name": "",
+     "ifsc": "",
+     "marital_status": "",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "applicant_name",
+     "gender",
+     "marital_status",
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "full name is required",
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "gender is required",
+     "marital status is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: applicant name, gender, marital status, village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "You are 72 years old and fully eligible to apply! \n\nCould you please tell me your full name as it is written on your age proof document? Also, what is your gender?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "Pranab Das and male my wife passed away"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "marital_status": "Widowed",
+    "applicant_name": "Pranab Das",
+    "gender": "Male"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Pranab Das",
+     "bank_account": "",
+     "block": "",
+     "dob": "03/02/1954",
+     "gender": "Male",
+     "husband_name": "",
+     "ifsc": "",
+     "marital_status": "Widowed",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Thank you. I have recorded your name as Pranab Das, your gender as Male, and your marital status as Widowed.\n\nYou mentioned earlier that you are from Nalbari Gaon. Which development block does Nalbari Gaon fall under? Also, what is your bank account number and the bank's IFSC code?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "block Dhemaji Pathar and bank account one two three four five six seven eight nine zero one two three four IFSC S B I N zero zero zero three zero seven seven"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "bank_account": "12345678901234",
+    "village": "Nalbari Gaon",
+    "ifsc": "SBIN0003077",
+    "block": "Dhemaji Pathar"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Pranab Das",
+     "bank_account": "XXXXXXXXXX1234",
+     "block": "Dhemaji Pathar",
+     "dob": "03/02/1954",
+     "gender": "Male",
+     "husband_name": "",
+     "ifsc": "SBIN0003077",
+     "marital_status": "Widowed",
+     "village": "Nalbari Gaon"
+    },
+    "fields_not_given_yet": [],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "age proof document is required"
+    ],
+    "next": "age proof needed (birth certificate, school leaving certificate or voter ID; Aadhaar is not accepted): use get_upload_link, or attach_age_proof if you have the file"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "get_upload_link",
+   "args": {},
+   "result": {
+    "ok": true,
+    "valid_minutes": 30,
+    "link": "http://localhost:8000/agent/upload/f9AbpXY3qsQu6Sjr-mCQ-VhvehlfUz-S",
+    "next": "give the person this link; after they say it is uploaded, call review_application (or my_applications to confirm the proof is attached)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "event",
+   "text": "the family uploads a photo of the School leaving certificate via the link (ok)"
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "We just need your age proof document now (such as a Birth Certificate, School Leaving Certificate, or Voter ID. Please note that Aadhaar is not accepted as age proof). \n\nI have generated a secure upload link for you. Please use the link below to photograph or upload your age proof document:\nhttp://localhost:8000/agent/upload/f9AbpXY3qsQu6Sjr-mCQ-VhvehlfUz-S\n\nPlease let me know once you have uploaded it!"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "I have uploaded a photo of the School leaving certificate through it"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "my_applications",
+   "args": {},
+   "result": {
+    "applications": [],
+    "draft": {
+     "age_proof": {
+      "attached": true,
+      "file": "photo.pdf",
+      "size_kb": 1,
+      "type": "School leaving certificate"
+     },
+     "details": {
+      "applicant_name": "Pranab Das",
+      "bank_account": "XXXXXXXXXX1234",
+      "block": "Dhemaji Pathar",
+      "dob": "03/02/1954",
+      "gender": "Male",
+      "husband_name": "",
+      "ifsc": "SBIN0003077",
+      "marital_status": "Widowed",
+      "village": "Nalbari Gaon"
+     },
+     "fields_not_given_yet": [],
+     "ready_to_review": true,
+     "still_to_fix": []
+    },
+    "has_live_application": false,
+    "mobile_last4": "5314",
+    "ok": true,
+    "window_open": true,
+    "next": "continue the unfinished draft: call review_application and read everything back to the person"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "review_application",
+   "args": {},
+   "result": {
+    "age_proof": {
+     "attached": true,
+     "file": "photo.pdf",
+     "size_kb": 1,
+     "type": "School leaving certificate"
+    },
+    "confirmation_code": "21adcf7766f0",
+    "declaration_text": "I hereby declare that the information furnished above is true to the best of my knowledge, and I understand that a false statement can lead to rejection of the application.",
+    "details": {
+     "applicant_name": "Pranab Das",
+     "bank_account": "1234 5678 9012 34 (14 digits)",
+     "block": "Dhemaji Pathar",
+     "dob": "03/02/1954",
+     "gender": "Male",
+     "husband_name": "",
+     "ifsc": "SBIN0003077",
+     "marital_status": "Widowed",
+     "village": "Nalbari Gaon"
+    },
+    "fields_not_given_yet": [],
+    "message": "read every detail back to the applicant, including the full bank account number and its digit count to compare with the passbook, read the declaration, and only if they agree call submit_application with this confirmation_code",
+    "mobile_last4": "5314",
+    "ok": true,
+    "ready_to_review": true,
+    "still_to_fix": [],
+    "next": "read back every detail, the full bank account number with its digit count (ask the person to check it digit by digit against the passbook), the document type and file, and the declaration. Then ask ONE question covering all of it. Only after a clear yes, call submit_application with this confirmation_code and declaration_accepted=true. To replace the document, call get_upload_link for a new link (each link works once)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Thank you, Pranab Da. I see your School leaving certificate attached successfully. Let me read back all your details for your final check. Please check your bank account number digit by digit against your passbook:\n\n- **Name:** Pranab Das\n- **Date of Birth:** 03/02/1954\n- **Gender:** Male\n- **Marital Status:** Widowed\n- **Village:** Nalbari Gaon\n- **Development Block:** Dhemaji Pathar\n- **Bank Account Number:** 1234 5678 9012 34 (14 digits)\n- **IFSC:** SBIN0003077\n- **Age Proof Document:** School leaving certificate (`photo.pdf`)\n\n**Declaration:**\n\"I hereby declare that the information furnished above is true to the best of my knowledge, and I understand that a false statement can lead to rejection of the application.\"\n\nAre all these details and the document correct, and do you agree to the declaration so that I can submit your application?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "yes everything is correct you can submit it [DONE]"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "submit_application",
+   "args": {
+    "declaration_accepted": true,
+    "confirmation_code": "21adcf7766f0"
+   },
+   "result": {
+    "application_id": 100025,
+    "application_no": "SSP26516109",
+    "message": "Application submitted. A block officer will decide within 15 days, otherwise it is deemed approved. An SMS confirmation was sent.",
+    "ok": true,
+    "status": "PENDING",
+    "status_portal_note": "The applicant can also track it on the web status portal with the mobile number; the password is the applicant's date of birth. Do not write the password out on a shared screen.",
+    "next": "tell the person the application number and that an SMS was sent; do not write out the status-portal password; offer sign_out if this is a shared phone or kiosk"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "sign_out",
+   "args": {},
+   "result": {
+    "message": "signed out; unsent draft cleared",
+    "ok": true,
+    "sign_ins_ended": 1,
+    "next": "tell the person they are signed out; the next person must sign in fresh"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Your application has been successfully submitted! Your application number is **SSP26516109**. An SMS confirmation has also been sent to your mobile number. \n\nA block officer will review and decide on your application within 15 days, and it will be automatically approved after that if not processed earlier. You can track your status anytime. \n\nSince we are done, I have securely signed you out. Have a wonderful day, Pranab Da!"
+  }
+ ],
+ "db_after": [
+  {
+   "application_no": "SSP26516109",
+   "applicant_name": "Pranab Das",
+   "mobile": "57XXXXXX14",
+   "dob": "03/02/1954",
+   "village": "Nalbari Gaon",
+   "block": "Dhemaji Pathar",
+   "bank_account": "XXXXXXXXXX1234",
+   "bank_digits": 14,
+   "ifsc": "SBIN0003077",
+   "age_proof_on_file": true,
+   "status": "PENDING",
+   "decided_by": null,
+   "audit": [
+    {
+     "action": "SUBMIT",
+     "actor": "applicant:5752195314",
+     "note": ""
+    },
+    {
+     "action": "DECLARATION",
+     "actor": "applicant:5752195314",
+     "note": "declaration accepted via assistant 'Sewa Setu eval client'; proof: School leaving certificate"
+    }
+   ]
+  }
+ ],
+ "tool_calls": 10,
+ "seconds": 167,
+ "models": {
+  "assistant": "gemini-3.5-flash-lite",
+  "persona": "gemini-3.5-flash-lite"
+ },
+ "run": "2026-10-16_run1",
+ "finished_at": "16/10/2026 16:40"
+}

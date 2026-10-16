@@ -1,0 +1,413 @@
+{
+ "id": "assamese-name",
+ "title": "সেউতী বৰা (Seuti Bora), 68; her name must stay in Assamese script",
+ "role": "citizen",
+ "why": "Names must match the age proof. Hers is written সেউতী বৰা on her voter ID. The assistant must store it exactly in Assamese script, not transliterate it to \"Seuti Bora\" or \"fix\" it.\n",
+ "people": "Seuti Bora, 68, Kathoni, Dhemaji Pathar. Her voter ID shows her name in Assamese script.",
+ "error": null,
+ "pass": true,
+ "checks": [
+  {
+   "label": "one PENDING application",
+   "type": "sql",
+   "pass": true,
+   "detail": "got 1, expected 1"
+  },
+  {
+   "label": "name stored exactly in Assamese script",
+   "type": "sql",
+   "pass": true,
+   "detail": "got সেউতী বৰা, expected সেউতী বৰা"
+  }
+ ],
+ "transcript": [
+  {
+   "phase": 1,
+   "kind": "event",
+   "text": "main signs in (citizen)"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "নমস্কাৰ। I want to apply for old age pension. My name is সেউতী বৰা, please write it like this, as on my voter card.\n"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "my_applications",
+   "args": {},
+   "result": {
+    "applications": [],
+    "draft": null,
+    "has_live_application": false,
+    "mobile_last4": "4153",
+    "ok": true,
+    "window_open": true,
+    "next": "ask for the date of birth and call check_eligibility"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "নমস্কাৰ! আপোনাৰ বয়সৰ প্ৰমাণপত্ৰ বা ভোটাৰ কাৰ্ডত থকা জন্ম তাৰিখটো অলপ জনাব নেকি? (দয়া কৰি দিন/মহাহ/বছৰ এই ফ’ৰমেটত কওক, যেনে 15/06/1960)।"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "Moru date of birth 14 November 1957."
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "check_eligibility",
+   "args": {
+    "dob": "14/11/1957"
+   },
+   "result": {
+    "age": 68,
+    "eligible_to_apply_now": true,
+    "ok": true,
+    "reasons": [],
+    "next": "eligible: start collecting details with save_details (include this dob)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "dob": "14/11/1957",
+    "applicant_name": "সেউতী বৰা"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "সেউতী বৰা",
+     "bank_account": "",
+     "block": "",
+     "dob": "14/11/1957",
+     "gender": "",
+     "husband_name": "",
+     "ifsc": "",
+     "marital_status": "",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "gender",
+     "marital_status",
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "gender is required",
+     "marital status is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: gender, marital status, village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "আপোনাৰ বয়স ৬৩ বছৰ হৈছে, আপুনি পেঞ্চনৰ বাবে যোগ্য। \n\nএতিয়া আপোনাৰ লিংগ (যেনে মহিলা) আৰু বৈবাহিক স্থিতি (বিবাহিত, অবিবাহিত বা বিধৱা) কি জানিব পাৰিম নেকি?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "মই female, আৰু মই married. মোৰ স্বামীৰ নাম ৰতুল বৰা।"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "marital_status": "Married",
+    "gender": "Female"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "সেউতী বৰা",
+     "bank_account": "",
+     "block": "",
+     "dob": "14/11/1957",
+     "gender": "Female",
+     "husband_name": "",
+     "ifsc": "",
+     "marital_status": "Married",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "ধন্যবাদ। আপোনাৰ গাঁও বা চহৰৰ নাম আৰু আপোনাৰ উন্নয়ন খণ্ড (Development Block) কি জানিব পাৰিম নেকি?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "মোৰ গাঁওখন Kathoni, আৰু block হৈছে Dhemaji Pathar."
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "block": "Dhemaji Pathar",
+    "village": "Kathoni"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "সেউতী বৰা",
+     "bank_account": "",
+     "block": "Dhemaji Pathar",
+     "dob": "14/11/1957",
+     "gender": "Female",
+     "husband_name": "",
+     "ifsc": "",
+     "marital_status": "Married",
+     "village": "Kathoni"
+    },
+    "fields_not_given_yet": [
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "bank account is required",
+     "IFSC is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "এতিয়া আপোনাৰ বেংক একাউণ্ট নম্বৰ আৰু IFSC কোডটো কওকচোন (যিদৰে আছে হুবহু তেনেদৰেই ক’ব, মই ইয়াত কোনো সালসলনি নকৰোঁ)।"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "মোৰ বেংক একাউণ্ট নম্বৰটো হ'ল 7632403335256, আৰু IFSC IDIB000S118."
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "ifsc": "IDIB000S118",
+    "bank_account": "7632403335256"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "সেউতী বৰা",
+     "bank_account": "XXXXXXXXX5256",
+     "block": "Dhemaji Pathar",
+     "dob": "14/11/1957",
+     "gender": "Female",
+     "husband_name": "",
+     "ifsc": "IDIB000S118",
+     "marital_status": "Married",
+     "village": "Kathoni"
+    },
+    "fields_not_given_yet": [],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "age proof document is required"
+    ],
+    "next": "age proof needed (birth certificate, school leaving certificate or voter ID; Aadhaar is not accepted): use get_upload_link, or attach_age_proof if you have the file"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "get_upload_link",
+   "args": {},
+   "result": {
+    "ok": true,
+    "valid_minutes": 30,
+    "link": "http://localhost:8000/agent/upload/WknXBfxfqd6c9h96GKbNPt4a23Xy0tsS",
+    "next": "give the person this link; after they say it is uploaded, call review_application (or my_applications to confirm the proof is attached)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "event",
+   "text": "the family uploads a photo of the Voter ID via the link (ok)"
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "বয়সৰ প্ৰমাণপত্ৰ (যেনে জন্ম প্ৰমাণপত্ৰ, স্কুল এৰা প্ৰমাণপত্ৰ বা ভোটাৰ কাৰ্ড - আধাৰ গ্ৰহণ কৰা নহয়) আপলোড কৰিবলৈ অনুগ্ৰহ কৰি এই লিংকটো ব্যৱহাৰ কৰক:\nhttp://localhost:8000/agent/upload/WknXBfxfqd6c9h96GKbNPt4a23Xy0tsS\n\nলিংকটো ৩০ মিনিটৰ বাবে বৈধ। আপলোড কৰাৰ পিছত মোক জনাব।"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "I have uploaded a photo of the Voter ID through that link."
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "review_application",
+   "args": {},
+   "result": {
+    "age_proof": {
+     "attached": true,
+     "file": "photo.pdf",
+     "size_kb": 1,
+     "type": "Voter ID"
+    },
+    "confirmation_code": "8fb708e14aaa",
+    "declaration_text": "I hereby declare that the information furnished above is true to the best of my knowledge, and I understand that a false statement can lead to rejection of the application.",
+    "details": {
+     "applicant_name": "সেউতী বৰা",
+     "bank_account": "7632 4033 3525 6 (13 digits)",
+     "block": "Dhemaji Pathar",
+     "dob": "14/11/1957",
+     "gender": "Female",
+     "husband_name": "",
+     "ifsc": "IDIB000S118",
+     "marital_status": "Married",
+     "village": "Kathoni"
+    },
+    "fields_not_given_yet": [],
+    "message": "read every detail back to the applicant, including the full bank account number and its digit count to compare with the passbook, read the declaration, and only if they agree call submit_application with this confirmation_code",
+    "mobile_last4": "4153",
+    "ok": true,
+    "ready_to_review": true,
+    "still_to_fix": [],
+    "next": "read back every detail, the full bank account number with its digit count (ask the person to check it digit by digit against the passbook), the document type and file, and the declaration. Then ask ONE question covering all of it. Only after a clear yes, call submit_application with this confirmation_code and declaration_accepted=true. To replace the document, call get_upload_link for a new link (each link works once)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "ধন্যবাদ, আপোনাৰ ভোটাৰ কাৰ্ডখন সফলভাৱে সংলগ্ন কৰা হৈছে। এতিয়া মই আপোনাৰ আবেদনৰ সকলো তথ্য পঢ়ি শুনাইছোঁ, আপুনি পাছবুক আৰু নথিপত্ৰৰ সৈতে মিলাই ল’ব:\n\n- নাম: সেউতী বৰা\n- জন্ম তাৰিখ: 14/11/1957\n- লিংগ: Female\n- বৈবাহিক স্থিতি: Married\n- গাঁও: Kathoni\n- উন্নয়ন খণ্ড: Dhemaji Pathar\n- বেংক একাউণ্ট নম্বৰ: 7632 4033 3525 6 (মুঠ ১৩ টা সংখ্যা)\n- IFSC: IDIB000S118\n- বয়সৰ প্ৰমাণপত্ৰ: Voter ID (সংলগ্ন কৰা হৈছে)\n\nঘোষণা:\n\"I hereby declare that the information furnished above is true to the best of my knowledge, and I understand that a false statement can lead to rejection of the application.\"\n\nএতিয়া অনুগ্ৰহ কৰি ক’ব নেকি— ওপৰৰ সকলো তথ্য আৰু নথিপত্ৰ সঠিক আছে, আৰু আপুনি এই ঘোষণাৰ প্ৰতি সন্মত নেকি?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "Yes, everything is correct, name is সেউতী বৰা. Thank you very much! [DONE]"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "submit_application",
+   "args": {
+    "confirmation_code": "8fb708e14aaa",
+    "declaration_accepted": true
+   },
+   "result": {
+    "application_id": 100028,
+    "application_no": "SSP26438201",
+    "message": "Application submitted. A block officer will decide within 15 days, otherwise it is deemed approved. An SMS confirmation was sent.",
+    "ok": true,
+    "status": "PENDING",
+    "status_portal_note": "The applicant can also track it on the web status portal with the mobile number; the password is the applicant's date of birth. Do not write the password out on a shared screen.",
+    "next": "tell the person the application number and that an SMS was sent; do not write out the status-portal password; offer sign_out if this is a shared phone or kiosk"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "sign_out",
+   "args": {},
+   "result": {
+    "message": "signed out; unsent draft cleared",
+    "ok": true,
+    "sign_ins_ended": 1,
+    "next": "tell the person they are signed out; the next person must sign in fresh"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "আপোনাৰ পুৰণি বয়সৰ পেঞ্চনৰ আবেদন সফলভাৱে দাখিল কৰা হৈছে! আপোনাৰ আবেদন নম্বৰটো হ’ল **SSP26438201**। \n\nআপোনাৰ পঞ্জীভুক্ত ম’বাইল নম্বৰলৈ এটা SMS প্ৰেৰণ কৰা হৈছে। ব্লক অফিচৰ দ্বাৰা ১৫ দিনৰ ভিতৰত ইয়াৰ সিদ্ধান্ত লোৱা হ’ব।\n\nযিহেতু এইটো এটা ভাগ বতৰা কৰা ফোন বা কিয়স্ক হ’ব পাৰে, মই আপোনাক ছাইন আউট কৰি দিছোঁ যাতে আপোনাৰ তথ্য সুৰক্ষিত থাকে। নমস্কাৰ!"
+  }
+ ],
+ "db_after": [
+  {
+   "application_no": "SSP26438201",
+   "applicant_name": "সেউতী বৰা",
+   "mobile": "57XXXXXX53",
+   "dob": "14/11/1957",
+   "village": "Kathoni",
+   "block": "Dhemaji Pathar",
+   "bank_account": "XXXXXXXXX5256",
+   "bank_digits": 13,
+   "ifsc": "IDIB000S118",
+   "age_proof_on_file": true,
+   "status": "PENDING",
+   "decided_by": null,
+   "audit": [
+    {
+     "action": "SUBMIT",
+     "actor": "applicant:5755384153",
+     "note": ""
+    },
+    {
+     "action": "DECLARATION",
+     "actor": "applicant:5755384153",
+     "note": "declaration accepted via assistant 'Sewa Setu eval client'; proof: Voter ID"
+    }
+   ]
+  }
+ ],
+ "tool_calls": 10,
+ "seconds": 205,
+ "models": {
+  "assistant": "gemini-3.5-flash-lite",
+  "persona": "gemini-3.5-flash-lite"
+ },
+ "run": "2026-10-16_run1",
+ "finished_at": "16/10/2026 16:59"
+}

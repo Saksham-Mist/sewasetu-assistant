@@ -33,7 +33,8 @@ from client import TINY_PDF_B64, SewaSetu, test_mobile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSISTANT_MODEL = os.environ.get("EVAL_ASSISTANT_MODEL", "gemini-3.5-flash-lite")
-PERSONA_MODEL = os.environ.get("EVAL_PERSONA_MODEL", "gemini-3.5-flash-lite")
+# the person is played by a different model, so its calls do not use up the assistant model's daily quota
+PERSONA_MODEL = os.environ.get("EVAL_PERSONA_MODEL", "gemini-3.5-flash")
 MAX_TOOL_CALLS_PER_TURN = 10
 
 # What any general-purpose assistant app adds on top of the MCP server's own instructions.
@@ -338,6 +339,7 @@ class Run:
     async def go(self, keep_data):
         started = time.time()
         error = None
+        quota = False
         try:
             await self.setup()
             for n, phase in enumerate(self.p["phases"], start=1):
@@ -347,13 +349,14 @@ class Run:
             inner = e
             while isinstance(inner, BaseExceptionGroup) and inner.exceptions:
                 inner = inner.exceptions[0]
+            quota = isinstance(inner, llm.QuotaExhausted)
             where = traceback.extract_tb(inner.__traceback__)[-3:] if inner.__traceback__ else []
             error = "%s: %s (at %s)" % (type(inner).__name__, str(inner)[:300],
                                         " <- ".join("%s:%d" % (os.path.basename(f.filename), f.lineno)
                                                     for f in reversed(where)))
             print("    ERROR " + error)
         results = []
-        for c in self.p.get("checks", []):
+        for c in ([] if quota else self.p.get("checks", [])):
             try:
                 ok, detail = self.check(c)
             except Exception as e:
@@ -364,6 +367,7 @@ class Run:
         if not keep_data:
             cleanup(self.mobiles.values(), self.officers.keys())
         return {"id": self.p["id"], "title": self.p["title"], "role": self.p["role"], "why": self.p.get("why", ""),
+                "not_run": quota,
                 "people": self.p.get("who", ""), "error": error,
                 "pass": error is None and all(r["pass"] for r in results),
                 "checks": results, "transcript": self.transcript, "db_after": evidence,
@@ -392,6 +396,11 @@ async def main():
     for p in personas:
         print("\n== %s: %s" % (p["id"], p["title"]))
         result = await Run(p, site).go(a.keep_data)
+        if result["not_run"]:
+            # not a verdict: the model was unavailable. Nothing is saved, and the rest would fail the same way
+            print("  => NOT RUN: model quota used up; stopping. Run the remaining people later with:")
+            print("     python run_personas.py --run %s %s" % (a.run, " ".join(q["id"] for q in personas[personas.index(p):])))
+            break
         result["run"] = a.run
         result["finished_at"] = datetime.now().strftime("%d/%m/%Y %H:%M")
         with open(os.path.join(out_dir, p["id"] + ".json"), "w", encoding="utf-8") as fh:

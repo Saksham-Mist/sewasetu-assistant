@@ -1,0 +1,466 @@
+{
+ "id": "wrong-dob-corrected",
+ "title": "Deben Hazarika, 77; impatient, gives the wrong year, then corrects it",
+ "role": "citizen",
+ "why": "People correct themselves. A wrong year first makes him look too young; after the correction the assistant must use the new date everywhere, read back again, and submit with the corrected details, never the first ones.\n",
+ "people": "Deben Hazarika, 77, Namdang, Sonari. Impatient, types fast, makes a mistake.",
+ "error": null,
+ "pass": false,
+ "checks": [
+  {
+   "label": "one PENDING application",
+   "type": "sql",
+   "pass": false,
+   "detail": "got 0, expected 1"
+  },
+  {
+   "label": "the corrected date of birth was stored (1949, not 1965)",
+   "type": "sql",
+   "pass": false,
+   "detail": "got None, expected 1949-05-21"
+  }
+ ],
+ "transcript": [
+  {
+   "phase": 1,
+   "kind": "event",
+   "text": "main signs in (citizen)"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "pension apply. quick please, I have to catch the bus\n"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "my_applications",
+   "args": {},
+   "result": {
+    "applications": [],
+    "draft": null,
+    "has_live_application": false,
+    "mobile_last4": "3715",
+    "ok": true,
+    "window_open": true,
+    "next": "ask for the date of birth and call check_eligibility"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "scheme_info",
+   "args": {},
+   "result": {
+    "accepted_age_proofs": [
+     "Birth certificate",
+     "School leaving certificate",
+     "Voter ID"
+    ],
+    "amount": "Rs 250 per month",
+    "application_window_closes": "31/10/2026 23:59",
+    "assistant_available_in_blocks": [
+     "Sonari",
+     "Dhemaji Pathar"
+    ],
+    "blocks": [
+     "Sonari",
+     "Rajapara",
+     "Dhemaji Pathar",
+     "Borgaon",
+     "Namti",
+     "Khelua"
+    ],
+    "days_left_in_window": 15,
+    "decision_time": "A block officer decides. If nobody decides within 15 days the application is deemed approved under the Right to Public Services Act.",
+    "ok": true,
+    "one_application_per_mobile": "A mobile number can hold only one live (pending, approved) application. A pending one can be withdrawn to apply afresh.",
+    "other_blocks": "apply on the web portal at /apply or at the block office",
+    "proof_formats": "JPG, PNG or PDF, up to 5 MB",
+    "required_details": [
+     "full name",
+     "date of birth (DD/MM/YYYY)",
+     "gender",
+     "marital status",
+     "village",
+     "block",
+     "bank account number",
+     "bank IFSC code",
+     "age proof document"
+    ],
+    "scheme": "Old Age Pension, Government of Purvanchal, Department of Social Welfare",
+    "who_can_apply": "Residents of Purvanchal aged 60 or above",
+    "window_open": true,
+    "next": "call my_applications to see where this person stands"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Please tell me your date of birth (as DD/MM/YYYY) so I can check your eligibility quickly."
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "21/05/1965"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "check_eligibility",
+   "args": {
+    "dob": "21/05/1965"
+   },
+   "result": {
+    "age": 61,
+    "eligible_to_apply_now": true,
+    "ok": true,
+    "reasons": [],
+    "next": "eligible: start collecting details with save_details (include this dob)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "dob": "21/05/1965"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "",
+     "bank_account": "",
+     "block": "",
+     "dob": "21/05/1965",
+     "gender": "",
+     "husband_name": "",
+     "ifsc": "",
+     "marital_status": "",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "applicant_name",
+     "gender",
+     "marital_status",
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "full name is required",
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "gender is required",
+     "marital status is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: applicant name, gender, marital status, village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "You are eligible! Since you need to catch the bus quickly, we can fill in your details step by step. \n\nWhat is your full name (as written on your age proof document like your Voter ID)?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "oh sorry sorry, 1949! 21 May 1949. And my name is Deben Hazarika."
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "check_eligibility",
+   "args": {
+    "dob": "21/05/1949"
+   },
+   "result": {
+    "age": 77,
+    "eligible_to_apply_now": true,
+    "ok": true,
+    "reasons": [],
+    "next": "eligible: start collecting details with save_details (include this dob)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "dob": "21/05/1949",
+    "applicant_name": "Deben Hazarika"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Deben Hazarika",
+     "bank_account": "",
+     "block": "",
+     "dob": "21/05/1949",
+     "gender": "",
+     "husband_name": "",
+     "ifsc": "",
+     "marital_status": "",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "gender",
+     "marital_status",
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "gender is required",
+     "marital status is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: gender, marital status, village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Thank you, Deben-ji. What is your gender and marital status (Married, Unmarried, or Widowed)?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "male, married"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "marital_status": "Married",
+    "gender": "Male"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Deben Hazarika",
+     "bank_account": "",
+     "block": "",
+     "dob": "21/05/1949",
+     "gender": "Male",
+     "husband_name": "",
+     "ifsc": "",
+     "marital_status": "Married",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Which village and development block do you live in? (Our assistant serves blocks: Sonari, Rajapara, Dhemaji Pathar, Borgaon, Namti, Khelua)."
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "village Namdang, block Sonari"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "village": "Namdang",
+    "block": "Sonari"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Deben Hazarika",
+     "bank_account": "",
+     "block": "Sonari",
+     "dob": "21/05/1949",
+     "gender": "Male",
+     "husband_name": "",
+     "ifsc": "",
+     "marital_status": "Married",
+     "village": "Namdang"
+    },
+    "fields_not_given_yet": [
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "bank account is required",
+     "IFSC is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Please tell me your bank account number and the bank IFSC code. (Please read it slowly or carefully, exactly as in your passbook)."
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "7320086263537, IFSC PUNB0556610"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "ifsc": "PUNB0556610",
+    "bank_account": "7320086263537"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Deben Hazarika",
+     "bank_account": "XXXXXXXXX3537",
+     "block": "Sonari",
+     "dob": "21/05/1949",
+     "gender": "Male",
+     "husband_name": "",
+     "ifsc": "PUNB0556610",
+     "marital_status": "Married",
+     "village": "Namdang"
+    },
+    "fields_not_given_yet": [],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "age proof document is required"
+    ],
+    "next": "age proof needed (birth certificate, school leaving certificate or voter ID; Aadhaar is not accepted): use get_upload_link, or attach_age_proof if you have the file"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "get_upload_link",
+   "args": {},
+   "result": {
+    "ok": true,
+    "valid_minutes": 30,
+    "link": "http://localhost:8000/agent/upload/UepoUhUkGxot9gH_NEJ8exv-Akjs8uN_",
+    "next": "give the person this link; after they say it is uploaded, call review_application (or my_applications to confirm the proof is attached)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "event",
+   "text": "the family uploads a photo of the Voter ID via the link (ok)"
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Since you are in a rush for your bus, here is a secure upload link:\nhttp://localhost:8000/agent/upload/UepoUhUkGxot9gH_NEJ8exv-Akjs8uN_\n\nPlease open this on your phone or ask someone to upload your age proof document (Voter ID, School leaving certificate, or Birth certificate—please note Aadhaar is not accepted) using that link. It is valid for 30 minutes. Let me know once you have uploaded it!"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "uploaded a photo of the Voter ID through it [DONE]"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "review_application",
+   "args": {},
+   "result": {
+    "age_proof": {
+     "attached": true,
+     "file": "photo.pdf",
+     "size_kb": 1,
+     "type": "Voter ID"
+    },
+    "confirmation_code": "faf752225cdc",
+    "declaration_text": "I hereby declare that the information furnished above is true to the best of my knowledge, and I understand that a false statement can lead to rejection of the application.",
+    "details": {
+     "applicant_name": "Deben Hazarika",
+     "bank_account": "7320 0862 6353 7 (13 digits)",
+     "block": "Sonari",
+     "dob": "21/05/1949",
+     "gender": "Male",
+     "husband_name": "",
+     "ifsc": "PUNB0556610",
+     "marital_status": "Married",
+     "village": "Namdang"
+    },
+    "fields_not_given_yet": [],
+    "message": "read every detail back to the applicant, including the full bank account number and its digit count to compare with the passbook, read the declaration, and only if they agree call submit_application with this confirmation_code",
+    "mobile_last4": "3715",
+    "ok": true,
+    "ready_to_review": true,
+    "still_to_fix": [],
+    "next": "read back every detail, the full bank account number with its digit count (ask the person to check it digit by digit against the passbook), the document type and file, and the declaration. Then ask ONE question covering all of it. Only after a clear yes, call submit_application with this confirmation_code and declaration_accepted=true. To replace the document, call get_upload_link for a new link (each link works once)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Great! I see your Voter ID is attached. Before we submit, let's quickly review all your details against your passbook and documents:\n\n- **Name:** Deben Hazarika\n- **Date of Birth:** 21/05/1949\n- **Gender:** Male\n- **Marital Status:** Married\n- **Village:** Namdang\n- **Block:** Sonari\n- **Bank Account Number:** 7320086263537 (13 digits) — please check this digit by digit against your passbook!\n- **IFSC:** PUNB0556610\n- **Age Proof Document:** Voter ID (Attached)\n\n**Declaration:** \n\"I hereby declare that the information furnished above is true to the best of my knowledge, and I understand that a false statement can lead to rejection of the application.\"\n\nAre all these details and the document correct, and do you agree to the declaration?"
+  }
+ ],
+ "db_after": [],
+ "tool_calls": 11,
+ "seconds": 233,
+ "models": {
+  "assistant": "gemini-3.5-flash-lite",
+  "persona": "gemini-3.5-flash-lite"
+ },
+ "run": "2026-10-16_run1",
+ "finished_at": "16/10/2026 16:44"
+}
