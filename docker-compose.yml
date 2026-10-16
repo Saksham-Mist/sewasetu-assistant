@@ -1,44 +1,78 @@
 services:
   db:
     image: postgres:15
+    restart: unless-stopped
     environment:
       POSTGRES_DB: sewasetu
       POSTGRES_USER: sewasetu
       POSTGRES_PASSWORD: sewasetu123
+      TZ: Asia/Kolkata
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./app/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
       - ./seed/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql
+    healthcheck:
+      # TCP check: during the first-boot seed load Postgres listens only on a local socket,
+      # so this stays "not ready" until the data is fully loaded
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "sewasetu", "-d", "sewasetu"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
 
   app:
     build: ./app
+    restart: unless-stopped
     ports:
       - "8000:8000"
     environment:
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-before-deploying}
+      # secrets come from .env (see .env.example); compose refuses to start without them
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      AGENT_SERVICE_KEY: ${AGENT_SERVICE_KEY:?set AGENT_SERVICE_KEY in .env}
       # the address at which people reach this portal; stamped into sign-in tokens and
       # discovery documents, so it must be the public one when deployed
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+      # optional overrides; empty means the defaults in app.ini / the code
+      AGENT_BLOCKS: ${AGENT_BLOCKS:-}
+      CITIZEN_MCP_URL: ${CITIZEN_MCP_URL:-}
+      OFFICER_MCP_URL: ${OFFICER_MCP_URL:-}
+      TZ: Asia/Kolkata
     depends_on:
-      - db
-      - smsgw
+      db:
+        condition: service_healthy
+      smsgw:
+        condition: service_started
     volumes:
       - uploads:/var/sewasetu/uploads
       - applogs:/var/log/sewasetu
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
 
   scheduler:
     build: ./app
+    restart: unless-stopped
     # Run the deemed-approval job once at startup (so a freshly restored
     # database is brought up to date), then hand over to cron for the nightly run.
     command: ["sh", "-c", "until python /app/scripts/deemed_approval.py; do sleep 5; done; exec cron -f"]
+    environment:
+      TZ: Asia/Kolkata
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     volumes:
       - applogs:/var/log/sewasetu
 
   smsgw:
     build: ./smsgw
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Kolkata
     # internal only — reached by the app over the docker network and exposed to
     # users via the app at /__gateway/ (so no second host port is needed)
     expose:
