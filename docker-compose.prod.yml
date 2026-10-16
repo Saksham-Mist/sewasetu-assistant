@@ -1,0 +1,9 @@
+# Server override: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`
+# Caddy answers on 80/443 for SITE_ADDRESS (set in .env) and obtains HTTPS automatically.
+services:
+  caddy:
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env, e.g. 34-93-12-34.sslip.io}
