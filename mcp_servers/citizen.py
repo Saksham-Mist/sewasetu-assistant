@@ -27,6 +27,9 @@ ONE question: are the details and the document right, and does she agree to the 
 only after a clear yes. If anything changes, review again.
 - If a result has `next`, do that. If it has `ok: false`, tell the person the `message` plainly.
 - On a shared phone or kiosk, offer sign_out when they are done.
+- Each person's details belong only to them. After sign_out, or when a different person is typing, \
+never mention the previous person's name, application or details; answer only from tool results for \
+the person now signed in.
 """
 
 Opt = Annotated
@@ -180,4 +183,5 @@ def register(mcp, portal, public_url):
         """End this sign-in and delete any unsent draft. Use when the person is done, especially on
         a shared phone or kiosk, or when a different person wants to apply."""
         return await call("POST", "/citizen/sign-out",
-                          next_="tell the person they are signed out; the next person must sign in fresh")
+                          next_="tell the person they are signed out. From now on do not mention this person or "
+                                "their details; suggest that the next person starts a new conversation")

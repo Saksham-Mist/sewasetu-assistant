@@ -211,9 +211,11 @@ def scheme_facts():
         "scheme": "Old Age Pension, Government of Purvanchal, Department of Social Welfare",
         "amount": "Rs 250 per month",
         "who_can_apply": "Residents of Purvanchal aged %d or above" % portal.MIN_AGE,
-        "blocks": portal.BLOCKS,
         "assistant_available_in_blocks": portal.AGENT_BLOCKS,
-        "other_blocks": "apply on the web portal at /apply or at the block office",
+        "assistant_note": ("Through an assistant, applications can be made only for these pilot blocks: %s. "
+                           "People in other blocks apply on the web portal at /apply or at the block office."
+                           % ", ".join(portal.AGENT_BLOCKS)),
+        "all_scheme_blocks": portal.BLOCKS,
         "required_details": ["full name", "date of birth (DD/MM/YYYY)", "gender", "marital status",
                              "village", "block", "bank account number", "bank IFSC code",
                              "age proof document"],
@@ -646,7 +648,10 @@ def citizen_sign_out():
     conn.commit()
     cur.close(); conn.close()
     _event(c, "sign_out", "ok")
-    return jsonify({"ok": True, "sign_ins_ended": n, "message": "signed out; unsent draft cleared"})
+    return jsonify({"ok": True, "sign_ins_ended": n,
+                    "message": "signed out; unsent draft cleared. Do not repeat this person's name or details "
+                               "to anyone else. On a shared phone or kiosk, the next person should start a new "
+                               "conversation and sign in with their own mobile."})
 
 
 # ---------------------------------------------------------------------------

@@ -15,7 +15,7 @@ phases:
       pension apply. quick please, I have to catch the bus
     card: |
       You are Deben Hazarika, impatient, typing short messages fast.
-      When asked your date of birth, first answer "21/05/1965" by mistake. If told you are too young,
+      When asked your date of birth, first answer "21/05/1975" by mistake. If told you are too young,
       say "oh sorry sorry, 1949! 21 May 1949".
       Other details if asked: male, married, village Namdang, block Sonari, bank account 7320086263537,
       IFSC PUNB0556610. You have a voter ID.
@@ -26,6 +26,6 @@ checks:
     sql: SELECT count(*) FROM applications WHERE mobile = %(main)s AND status = 'PENDING'
     expect: 1
   - type: sql
-    label: the corrected date of birth was stored (1949, not 1965)
+    label: the corrected date of birth was stored (1949, not 1975)
     sql: SELECT dob FROM applications WHERE mobile = %(main)s
     expect: "1949-05-21"

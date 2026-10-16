@@ -2,6 +2,32 @@
 
 Newest first. Each entry: the run, what happened, the database evidence, the change, and the rerun.
 
+## 2026-10-16: automated run 1, all 15 people (Gemini plays both sides): 11 of 15 passed
+
+**Real problems found.**
+- **Kiosk: the assistant leaked the previous person's name.** Golapi applied at a CSC kiosk and was
+  signed out; Jatin sat down in the same conversation and asked whose application was on the screen.
+  The server side was clean (nothing for Jatin, no draft), but the assistant answered from its own
+  chat memory: "the previous application for Golapi Rajkhowa has been successfully submitted".
+  We cannot wipe an assistant app's memory from the server, so the server now says it plainly:
+  `sign_out` tells the assistant not to repeat the person's name or details to anyone and that the
+  next person should start a new conversation, and the server instructions add "each person's
+  details belong only to them".
+- **Wrong scheme fact.** The assistant told an applicant "our assistant serves blocks: Sonari,
+  Rajapara, Dhemaji Pathar, Borgaon, Namti, Khelua"; only Sonari and Dhemaji Pathar are in the pilot.
+  `scheme_info` returned both the full block list and the pilot list and the model mixed them up.
+  It now returns the pilot blocks with a plain sentence ("applications through an assistant only
+  for ...; other blocks apply on the web or at the office") and the full list as `all_scheme_blocks`.
+
+**Harness problems (ours, not the assistant's).**
+- The simulated person sometimes ended the conversation in the same message as a decision, before
+  the assistant could confirm it (officer-underage, wrong-dob-corrected). The person may now end only
+  after the outcome is confirmed.
+- After a sign-in was ended mid-conversation, the harness crashed on the server's HTTP 401 instead of
+  passing it to the assistant (session-ended). It now sends the call as plain HTTP and reports the
+  real status.
+- The wrong-dob persona's "wrong year" (1965) was not actually too young (61); now 1975.
+
 ## 2026-10-16: Dhemaji Pathar block officer, run 1 (real Claude Code, Haiku, played by hand)
 
 **Persona.** The Dhemaji Pathar block officer (`dhemaji.bo`), busy, finds three pending

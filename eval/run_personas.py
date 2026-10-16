@@ -51,8 +51,10 @@ Rules for the role-play:
 something not written above, say you don't know or don't have it. Never make up numbers, names or \
 documents.
 - {upload_rule}
-- When your goal is reached, or the assistant has clearly explained it cannot be done, write your last \
-words and then [DONE]. Also write [DONE] if the conversation is going round in circles."""
+- Write [DONE] only at the very end: after the assistant has confirmed the outcome (for example given \
+an application number, or confirmed that a decision was recorded), or has clearly explained that it \
+cannot be done. If the assistant asks you to confirm something, answer first and do NOT write [DONE] \
+in that message. Also write [DONE] if the conversation is going round in circles."""
 
 
 def db():
@@ -172,6 +174,8 @@ class Run:
         self.transcript = []          # dicts: {phase, who, kind: person|assistant|tool|event, ...}
         self.assistant_msgs = None
         self.tool_count = 0
+        self.revoked = False
+        self.token = None
 
     def log(self, **entry):
         self.transcript.append(entry)
@@ -214,13 +218,15 @@ class Run:
         revoke_at = phase.get("revoke_after_tool_calls")
         if revoke_at and self.tool_count == revoke_at + 1:
             revoke_signins(self.mobiles[phase.get("person", "main")])
+            self.revoked = True
             self.log(phase=n, kind="event", text="the sign-in was ended from the status portal")
-        try:
-            result = await t.call(name, **args)
-        except Exception as e:                     # HTTP 401 etc: what an assistant app would see
-            result = {"ok": False, "error": "connection_error",
-                      "message": "The Sewa Setu server refused the request (HTTP 401: sign-in no longer "
-                                 "valid). The person must sign in again before anything else can be done."}
+        if self.revoked:
+            result = self.call_after_signout(name, args)
+        else:
+            try:
+                result = await t.call(name, **args)
+            except Exception as e:
+                result = {"ok": False, "error": "connection_error", "message": str(e)[:300]}
         self.log(phase=n, kind="tool", name=name, args=args, result=result)
         doc = phase.get("document")
         if name == "get_upload_link" and result.get("link") and doc:
@@ -228,6 +234,19 @@ class Run:
             self.log(phase=n, kind="event", text="the family uploads a photo of the %s via the link (%s)"
                      % (doc, "ok" if ok else "failed"))
         return result
+
+    def call_after_signout(self, name, args):
+        """The MCP session cannot be reused once the server starts refusing it, so send the tool call
+        as a plain HTTP request and report what the server really answered (what an app would see)."""
+        r = httpx.post(self.site.mcp_url(self.p["role"]), timeout=20,
+                       headers={"Authorization": "Bearer " + self.token, "Content-Type": "application/json",
+                                "Accept": "application/json, text/event-stream"},
+                       json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                             "params": {"name": name, "arguments": args}})
+        if r.status_code == 401:
+            return {"ok": False, "error": "http_401", "message": "The Sewa Setu server answered HTTP 401: this "
+                    "sign-in is no longer valid. The person must sign in again before anything else can be done."}
+        return {"ok": False, "error": "http_%d" % r.status_code, "message": r.text[:300]}
 
     async def assistant_turn(self, t, tools, n, phase):
         for _ in range(MAX_TOOL_CALLS_PER_TURN):
@@ -258,7 +277,7 @@ class Run:
         phase = dict(phase, card=self.fill(phase["card"]), opening=self.fill(phase["opening"]))
         who = phase.get("person", "main")
         role = self.p["role"]
-        token = self.token_for(phase)
+        token = self.token = self.token_for(phase)
         self.log(phase=n, kind="event", text="%s signs in (%s)" % (who, role))
         async with self.site.session(role, token) as t:
             tools = llm.tools_from_mcp(await t.list())
