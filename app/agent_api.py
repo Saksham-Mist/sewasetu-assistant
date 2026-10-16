@@ -75,6 +75,8 @@ CREATE TABLE IF NOT EXISTS agent_events (
     outcome VARCHAR(20),
     detail  VARCHAR(300)
 );
+-- officer view: "possible duplicate" lookup by name + date of birth + village
+CREATE INDEX IF NOT EXISTS idx_app_dup_check ON applications (applicant_name, dob, village);
 """
 # One live application per mobile, enforced by the database, so two simultaneous
 # submissions (web + assistant) cannot both succeed.
