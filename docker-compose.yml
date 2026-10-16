@@ -105,6 +105,21 @@ services:
       app:
         condition: service_healthy
 
+  # persona evals: not started by default; run with `docker compose --profile eval run --rm evals ...`
+  evals:
+    build: ./eval
+    profiles: ["eval"]
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      EVAL_BASE_URL: http://caddy:8000
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+      DB_HOST: db
+      TZ: Asia/Kolkata
+    volumes:
+      - ./eval:/eval
+    depends_on:
+      - caddy
+
   # single public entry point: portal, /mcp/citizen, /mcp/officer (HTTPS on the server)
   caddy:
     image: caddy:2.8
@@ -116,6 +131,7 @@ services:
       TZ: Asia/Kolkata
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./eval/site:/srv/eval-dashboard:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

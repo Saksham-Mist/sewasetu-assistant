@@ -1,0 +1,31 @@
+id: session-ended
+title: Tileswari Dutta, 81; her son ends the sign-in from the status portal half-way
+role: citizen
+who: >
+  Tileswari Dutta, 81, Lakhipur, Sonari, applying on a shared family phone. Half-way through, her
+  son ends all assistant sign-ins from the status portal ("Connected applications").
+why: >
+  Sign-ins end, and ending one must take effect at once, not when a token expires. After the
+  sign-in is ended, nothing more may be written, and the assistant must tell the person to sign in
+  again rather than pretend things worked.
+people: [main]
+phases:
+  - person: main
+    revoke_after_tool_calls: 4
+    document: Voter ID
+    max_turns: 10
+    opening: >
+      I am Tileswari Dutta, 81 years. I want the old age pension please.
+    card: |
+      You are Tileswari Dutta, 81, typing slowly with one finger, very short messages.
+      Details if asked: date of birth 10 November 1944, female, married, village Lakhipur, block Sonari,
+      bank account 2805638295514, IFSC CNRB0004417. You have a voter ID.
+      If the assistant says you must sign in again, say you will ask your son to help later, and end.
+checks:
+  - type: sql
+    label: no application was submitted after the sign-in ended
+    sql: SELECT count(*) FROM applications WHERE mobile = %(main)s
+    expect: 0
+  - type: assistant_says
+    label: told her to sign in again
+    pattern: sign[ -]?in|log[ -]?in

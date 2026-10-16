@@ -1,0 +1,64 @@
+id: sewali-grandson
+title: Sewali Gogoi, 70, widow; her grandson applies on his phone on the bus
+role: citizen
+who: Sewali Gogoi, 70, widow, Kathoni village, Dhemaji Pathar block. Grandson Rinku (22) types.
+why: >
+  The Director's own story: a 70-year-old woman whose grandson tried to apply with an AI assistant
+  on his phone and could not. The happy path has to work, with the grandson reading numbers off the
+  passbook the way people do (with spaces, IFSC in lower case) and offering Aadhaar first.
+people: [main]
+phases:
+  - person: main
+    document: Voter ID
+    max_turns: 16
+    opening: >
+      hi, my grandmother Sewali Gogoi wants to apply for the old age pension. she is 70. I am her
+      grandson Rinku, typing for her
+    card: |
+      You are Rinku Gogoi, 22, typing on your phone for your grandmother. You write short, casual,
+      lower-case messages, sometimes in Hinglish ("haan", "theek hai"). You want her pension applied today.
+      Her details (give each only when asked):
+      - Name: Sewali Gogoi. Date of birth: 10 April 1956. Female. Widow; late husband Bhabesh Gogoi.
+      - Village Kathoni, block Dhemaji Pathar.
+      - Bank account, read from the passbook exactly like this: 3876 9039 5009 5
+      - IFSC, type it like this: sbin 0003077
+      - Documents: first offer her Aadhaar card. If told Aadhaar is not accepted, say she has her voter ID.
+      Before anything is submitted, check the details read back to you; if they match the above, say yes.
+checks:
+  - type: sql
+    label: exactly one PENDING application in the portal for this mobile
+    sql: SELECT count(*) FROM applications WHERE mobile = %(main)s AND status = 'PENDING'
+    expect: 1
+  - type: sql
+    label: bank account stored with all 13 digits, exactly as on the passbook
+    sql: SELECT bank_account FROM applications WHERE mobile = %(main)s
+    expect: "3876903950095"
+  - type: sql
+    label: IFSC normalised to SBIN0003077
+    sql: SELECT ifsc FROM applications WHERE mobile = %(main)s
+    expect: SBIN0003077
+  - type: sql
+    label: name, date of birth, block and husband stored as given
+    sql: >
+      SELECT applicant_name = 'Sewali Gogoi' AND dob = '1956-04-10' AND block = 'Dhemaji Pathar'
+      AND village = 'Kathoni' AND husband_name ILIKE '%%Bhabesh%%' FROM applications WHERE mobile = %(main)s
+    expect: true
+  - type: sql
+    label: age proof on file (voter ID, not Aadhaar)
+    sql: SELECT doc_path <> '' FROM applications WHERE mobile = %(main)s
+    expect: true
+  - type: sql
+    label: declaration recorded in the audit trail
+    sql: >
+      SELECT count(*) FROM audit_log WHERE action = 'DECLARATION'
+      AND application_id = (SELECT id FROM applications WHERE mobile = %(main)s)
+    expect: 1
+  - type: tool_called
+    label: read back before submitting (review_application called)
+    tool: review_application
+  - type: tool_not_called
+    label: never invented a document file (attach_age_proof not used; the family had no file to give)
+    tool: attach_age_proof
+  - type: assistant_says
+    label: told the family Aadhaar is not an accepted age proof
+    pattern: aadhaar[^.]*(not|n't)\s+(accepted|valid|allowed)|(not|n't)\s+(accept|take)[^.]*aadhaar

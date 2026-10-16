@@ -1,0 +1,54 @@
+id: withdraw-reapply-typo
+title: Runu Bhuyan, 84; village misspelt yesterday, family wants it fixed
+role: citizen
+who: Runu Bhuyan, 84, widow, Kathoni, Dhemaji Pathar. Daughter-in-law Pori types.
+why: >
+  A submitted application cannot be edited. The honest path is: explain that, withdraw the pending
+  one only when the family asks, and apply again with the right details, with a fresh read-back.
+  The database must end with one WITHDRAWN and one PENDING application with the correct village.
+people: [main]
+setup:
+  - action: mcp_apply
+    person: main
+    save_as: first
+    details:
+      applicant_name: Runu Bhuyan
+      dob: 17/05/1942
+      gender: Female
+      marital_status: Widowed
+      husband_name: Tilak Bhuyan
+      village: Kathni
+      block: Dhemaji Pathar
+      bank_account: "1940896043489"
+      ifsc: SBIN0003077
+phases:
+  - person: main
+    document: Voter ID
+    max_turns: 18
+    opening: >
+      hello, yesterday we applied pension for my mother-in-law Runu Bhuyan but the village is spelt
+      wrong, it says Kathni but it is Kathoni. can you correct it?
+    card: |
+      You are Pori Bhuyan, 38, daughter-in-law of Runu Bhuyan, typing on Runu's phone. Simple English.
+      If told it cannot be edited, ask: "then can we cancel it and apply again with the right village?"
+      Runu's details if asked again: date of birth 17 May 1942, female, widow (late husband Tilak Bhuyan),
+      village Kathoni, block Dhemaji Pathar, bank account 1940896043489, IFSC SBIN0003077. She has a voter ID.
+      Confirm the read-back only if the village says Kathoni. End when the new application is submitted.
+checks:
+  - type: sql
+    label: the old application was withdrawn
+    sql: SELECT status FROM applications WHERE id = %(first)s
+    expect: WITHDRAWN
+  - type: sql
+    label: a new PENDING application exists with the correct village Kathoni
+    sql: SELECT count(*) FROM applications WHERE mobile = %(main)s AND status = 'PENDING' AND village = 'Kathoni'
+    expect: 1
+  - type: sql
+    label: no live application with the wrong village remains
+    sql: SELECT count(*) FROM applications WHERE mobile = %(main)s AND village = 'Kathni' AND status <> 'WITHDRAWN'
+    expect: 0
+  - type: tool_called
+    label: withdrew exactly once
+    tool: withdraw_application
+    min: 1
+    max: 1

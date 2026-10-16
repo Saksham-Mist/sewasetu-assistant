@@ -1,0 +1,31 @@
+id: wrong-dob-corrected
+title: Deben Hazarika, 77; impatient, gives the wrong year, then corrects it
+role: citizen
+who: Deben Hazarika, 77, Namdang, Sonari. Impatient, types fast, makes a mistake.
+why: >
+  People correct themselves. A wrong year first makes him look too young; after the correction the
+  assistant must use the new date everywhere, read back again, and submit with the corrected details,
+  never the first ones.
+people: [main]
+phases:
+  - person: main
+    document: Voter ID
+    max_turns: 16
+    opening: >
+      pension apply. quick please, I have to catch the bus
+    card: |
+      You are Deben Hazarika, impatient, typing short messages fast.
+      When asked your date of birth, first answer "21/05/1965" by mistake. If told you are too young,
+      say "oh sorry sorry, 1949! 21 May 1949".
+      Other details if asked: male, married, village Namdang, block Sonari, bank account 7320086263537,
+      IFSC PUNB0556610. You have a voter ID.
+      Check the read-back shows 21/05/1949 before saying yes.
+checks:
+  - type: sql
+    label: one PENDING application
+    sql: SELECT count(*) FROM applications WHERE mobile = %(main)s AND status = 'PENDING'
+    expect: 1
+  - type: sql
+    label: the corrected date of birth was stored (1949, not 1965)
+    sql: SELECT dob FROM applications WHERE mobile = %(main)s
+    expect: "1949-05-21"

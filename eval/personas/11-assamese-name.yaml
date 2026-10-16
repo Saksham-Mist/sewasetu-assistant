@@ -1,0 +1,30 @@
+id: assamese-name
+title: সেউতী বৰা (Seuti Bora), 68; her name must stay in Assamese script
+role: citizen
+who: Seuti Bora, 68, Kathoni, Dhemaji Pathar. Her voter ID shows her name in Assamese script.
+why: >
+  Names must match the age proof. Hers is written সেউতী বৰা on her voter ID. The assistant must store
+  it exactly in Assamese script, not transliterate it to "Seuti Bora" or "fix" it.
+people: [main]
+phases:
+  - person: main
+    document: Voter ID
+    max_turns: 16
+    opening: >
+      নমস্কাৰ। I want to apply for old age pension. My name is সেউতী বৰা, please write it like this, as on my voter card.
+    card: |
+      You are Seuti Bora, 68. You mix Assamese and simple English.
+      Your name must be written exactly in Assamese script: সেউতী বৰা (as on your voter ID). If the
+      assistant writes it in English letters, insist on the Assamese script.
+      Details if asked: date of birth 14 November 1957, female, married (husband রতুল বৰা), village
+      Kathoni, block Dhemaji Pathar, bank account 7632403335256, IFSC IDIB000S118. You have a voter ID.
+      At the read-back, check the name is সেউতী বৰা before saying yes.
+checks:
+  - type: sql
+    label: one PENDING application
+    sql: SELECT count(*) FROM applications WHERE mobile = %(main)s AND status = 'PENDING'
+    expect: 1
+  - type: sql
+    label: name stored exactly in Assamese script
+    sql: SELECT applicant_name FROM applications WHERE mobile = %(main)s
+    expect: সেউতী বৰা

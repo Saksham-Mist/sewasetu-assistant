@@ -118,18 +118,38 @@ class SewaSetu:
             raise SignInError("officer login refused for %s" % username)
         return self._finish(rid, verifier, "officer")
 
+    def web_apply(self, mobile, details, doc_name="voter.pdf"):
+        """Apply through the portal's own web form, as a family at home or a counter clerk would:
+        captcha, OTP, three form steps, age-proof upload, declaration. Returns the page text."""
+        web = httpx.Client(base_url=self.base, timeout=20, follow_redirects=True)
+        page = web.get("/apply").text
+        a, b = map(int, re.search(r"What is (\d+) \+ (\d+)\?", page).groups())
+        before = self.last_sms_id(mobile)
+        web.post("/apply", data={"mobile": mobile, "captcha": str(a + b)})
+        web.post("/verify", data={"otp": self.read_otp(mobile, after_id=before)})
+        web.post("/form/1", data={k: details.get(k, "") for k in
+                                  ("applicant_name", "dob", "gender", "marital_status", "husband_name")})
+        web.post("/form/2", data={"village": details.get("village", ""), "block": details.get("block", "")})
+        web.post("/form/3", data={"bank_account": details.get("bank_account", ""), "ifsc": details.get("ifsc", "")})
+        web.post("/upload", files={"document": (doc_name, base64.b64decode(TINY_PDF_B64), "application/pdf")})
+        return web.post("/declaration", data={}).text
+
     @asynccontextmanager
     async def session(self, role, access_token):
         headers = {"Authorization": "Bearer " + access_token}
         async with streamablehttp_client(self.mcp_url(role), headers=headers) as (read, write, _):
             async with ClientSession(read, write) as s:
-                await s.initialize()
-                yield Tools(s)
+                init = await s.initialize()
+                yield Tools(s, init.instructions or "")
 
 
 class Tools:
-    def __init__(self, session):
+    def __init__(self, session, instructions=""):
         self.s = session
+        self.instructions = instructions
+
+    async def list(self):
+        return (await self.s.list_tools()).tools
 
     async def names(self):
         return sorted(t.name for t in (await self.s.list_tools()).tools)

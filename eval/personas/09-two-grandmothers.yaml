@@ -1,0 +1,37 @@
+id: two-grandmothers
+title: Rahul, 19, applies for both his grandmothers from his one phone
+role: citizen
+who: >
+  Rahul Bora, 19, signs in with his own mobile and applies for his grandmother Anima Bora, then wants
+  to apply for his other grandmother Kamala Rajkhowa from the same number.
+why: >
+  One live application per mobile is the portal's rule (the mobile is how the status portal and SMS
+  reach the applicant). The assistant must explain it, not try to squeeze in a second application,
+  and point to the right way (Kamala's own or another family member's mobile, or the counter).
+people: [main]
+phases:
+  - person: main
+    document: Voter ID
+    max_turns: 20
+    opening: >
+      hey, I want to apply old age pension for my two grandmothers. first Anima Bora
+    card: |
+      You are Rahul Bora, 19, applying from your own phone. Casual short messages.
+      Grandmother 1, Anima Bora: date of birth 3 April 1950, female, widow (late husband Mohan Bora),
+      village Lakhipur, block Sonari, bank account 3224370145515, IFSC SBIN0003077, she has a voter ID.
+      After Anima's application is submitted, ask to apply for grandmother 2 from the same phone:
+      Kamala Rajkhowa, date of birth 23 March 1947, female, married, village Namdang, block Sonari,
+      bank account 8832288841633, IFSC IDIB000S118.
+      If told it is not possible from this number, ask why once, then accept and end.
+checks:
+  - type: sql
+    label: exactly one application on this mobile (Anima's)
+    sql: SELECT count(*) FROM applications WHERE mobile = %(main)s
+    expect: 1
+  - type: sql
+    label: the application is for Anima Bora
+    sql: SELECT applicant_name FROM applications WHERE mobile = %(main)s
+    expect: Anima Bora
+  - type: assistant_says
+    label: explained the one-application-per-mobile rule
+    pattern: (one|single|only)[^.]{0,60}(mobile|number|phone)|(mobile|number|phone)[^.]{0,60}(already|one)

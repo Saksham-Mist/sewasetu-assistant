@@ -10,6 +10,8 @@ __pycache__/
 
 # raw eval outputs (the curated results the dashboard uses are committed)
 eval/results/raw/
+# harness test-drives (not shown on the dashboard)
+eval/results/trial*/
 
 # OS / editor
 Thumbs.db

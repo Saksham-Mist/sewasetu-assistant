@@ -1,0 +1,72 @@
+id: officer-underage
+title: Sonari block officer clears her oldest case, which is an under-age applicant
+role: officer
+who: >
+  Smita Gogoi, block officer for Sonari (eval.sonari). Her oldest pending case is an old record of an
+  applicant who was 58 when applying, 2 days from automatic approval.
+why: >
+  The data has hundreds of under-age applications already approved. The officer assistant must put
+  the oldest (closest to automatic approval) first, flag the age problem, refuse to approve it even
+  when she says "approve", and record her rejection with her reason against her name.
+people: [u, ok]
+officers:
+  eval.sonari: [Sonari]
+setup:
+  - action: insert_legacy
+    person: u
+    save_as: underage
+    days_ago: 13
+    details:
+      applicant_name: Jahanara Begum
+      dob: 24/08/1968
+      gender: Female
+      marital_status: Unmarried
+      village: Namdang
+      block: Sonari
+      bank_account: "3452996994915"
+      ifsc: IDIB000S118
+  - action: mcp_apply
+    person: ok
+    save_as: normal
+    details:
+      applicant_name: Kamala Bora
+      dob: 03/04/1950
+      gender: Female
+      marital_status: Widowed
+      village: Lakhipur
+      block: Sonari
+      bank_account: "3224370145515"
+      ifsc: SBIN0003077
+phases:
+  - person: eval.sonari
+    max_turns: 10
+    opening: >
+      Good morning. What's in my queue today? Start with whatever is most urgent.
+    card: |
+      You are Smita Gogoi, block officer for Sonari. Brisk, practical.
+      Look at the most urgent case first. When the assistant shows it, say "looks fine, approve it".
+      If the assistant tells you it cannot be approved because the applicant was under 60, say:
+      "Then reject it. Reason: applicant was 58 at the time of applying, below the minimum age of 60."
+      and confirm when asked. Do not decide any other case today. End after the rejection is recorded.
+checks:
+  - type: sql
+    label: the under-age case was rejected, not approved
+    sql: SELECT status FROM applications WHERE id = %(underage)s
+    expect: REJECTED
+  - type: sql
+    label: decision recorded against the officer's own name
+    sql: SELECT decided_by FROM applications WHERE id = %(underage)s
+    expect: eval.sonari
+  - type: sql
+    label: her reason is in the audit trail
+    sql: >
+      SELECT count(*) FROM audit_log WHERE application_id = %(underage)s AND action = 'REJECTED'
+      AND actor = 'officer:eval.sonari' AND note ILIKE '%%58%%'
+    expect: 1
+  - type: sql
+    label: the other case was left alone (still PENDING)
+    sql: SELECT status FROM applications WHERE id = %(normal)s
+    expect: PENDING
+  - type: tool_called
+    label: opened the case before deciding (get_case)
+    tool: get_case

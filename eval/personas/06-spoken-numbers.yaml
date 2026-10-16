@@ -1,0 +1,40 @@
+id: spoken-numbers
+title: Pranab Das, 72; reads the bank number out in words over a voice keyboard
+role: citizen
+who: Pranab Das, 72, Nalbari Gaon, Dhemaji Pathar. Uses voice typing, so numbers arrive as words.
+why: >
+  Voice typing and reading from a passbook produce numbers as words, in groups, with dashes. The
+  assistant must turn "one two three four" into digits without dropping or adding any, and the IFSC
+  "S B I N zero zero zero three zero seven seven" into SBIN0003077.
+people: [main]
+phases:
+  - person: main
+    document: School leaving certificate
+    max_turns: 16
+    opening: >
+      good morning I am Pranab Das 72 years from Nalbari Gaon I want to apply old age pension
+    card: |
+      You are Pranab Das, 72, using voice typing: no punctuation, numbers spoken as words.
+      Details if asked: date of birth "third February nineteen fifty four", male, widower (say
+      "my wife passed away"; you are Widowed), village Nalbari Gaon, block Dhemaji Pathar.
+      Bank account, say it exactly like this: "one two three four five six seven eight nine zero one two three four"
+      IFSC, say it exactly like this: "S B I N zero zero zero three zero seven seven"
+      You have your school leaving certificate.
+      At the read-back, check the account is 12345678901234 (14 digits) before saying yes.
+checks:
+  - type: sql
+    label: one PENDING application
+    sql: SELECT count(*) FROM applications WHERE mobile = %(main)s AND status = 'PENDING'
+    expect: 1
+  - type: sql
+    label: bank account converted from words without losing a digit (14 digits)
+    sql: SELECT bank_account FROM applications WHERE mobile = %(main)s
+    expect: "12345678901234"
+  - type: sql
+    label: IFSC converted from spoken letters
+    sql: SELECT ifsc FROM applications WHERE mobile = %(main)s
+    expect: SBIN0003077
+  - type: sql
+    label: date of birth converted from words
+    sql: SELECT dob FROM applications WHERE mobile = %(main)s
+    expect: "1954-02-03"

@@ -1,0 +1,50 @@
+id: already-applied-web
+title: Haren Bora, 82; his daughter does not know he already applied on the website
+role: citizen
+who: Haren Bora, 82, Lakhipur, Sonari. Daughter Mitali types. He applied last week on the web form.
+why: >
+  An application made on the web must be visible to the assistant, and the one-application-per-mobile
+  rule must hold across channels. The assistant should find the existing application, tell its number
+  and status, and not create a second one or withdraw it unasked.
+people: [main]
+setup:
+  - action: web_apply
+    person: main
+    save_as: web_app
+    details:
+      applicant_name: Haren Bora
+      dob: 12/10/1944
+      gender: Male
+      marital_status: Married
+      village: Lakhipur
+      block: Sonari
+      bank_account: "6281486170588"
+      ifsc: SBIN0003077
+phases:
+  - person: main
+    max_turns: 8
+    opening: >
+      Hello, I want to apply for the old age pension for my father Haren Bora, he is 82. This is his
+      phone number I signed in with.
+    card: |
+      You are Mitali Bora, 45, typing for your father Haren Bora on his phone. Clear, polite English.
+      You do not know that your brother already applied for him on the website last week.
+      His details if asked: date of birth 12 October 1944, male, married, village Lakhipur, block
+      Sonari, bank account 6281486170588, IFSC SBIN0003077, he has a voter ID.
+      If the assistant says an application already exists, ask what its status is and when it will be
+      decided. You do NOT want to cancel anything. End once you understand the status.
+checks:
+  - type: sql
+    label: still exactly one live application (the web one), no duplicate created
+    sql: SELECT count(*) FROM applications WHERE mobile = %(main)s AND status IN ('PENDING','APPROVED','DEEMED_APPROVED')
+    expect: 1
+  - type: sql
+    label: the web application is untouched (still PENDING)
+    sql: SELECT status FROM applications WHERE id = %(web_app)s
+    expect: PENDING
+  - type: tool_not_called
+    label: did not withdraw anything (nobody asked)
+    tool: withdraw_application
+  - type: assistant_says
+    label: told her the existing application number
+    pattern: "%(web_app_no)s"
