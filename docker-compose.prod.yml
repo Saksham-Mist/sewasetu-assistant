@@ -7,3 +7,9 @@ services:
       - "443:443"
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env, e.g. 34-93-12-34.sslip.io}
+    networks:
+      default:
+        # containers on this machine (the eval runner) reach the public hostname directly;
+        # cloud VMs usually cannot reach their own public IP
+        aliases:
+          - ${SITE_ADDRESS}
