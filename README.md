@@ -1,83 +1,105 @@
-# Sewa Setu — Old Age Pension Portal
+# Sewa Setu assistant
 
-Department of Social Welfare, Government of Purvanchal. Maintained in-house.
+Any AI assistant (Claude, ChatGPT, or any app that speaks MCP) can now help a citizen apply for
+Purvanchal's Old Age Pension and follow it up, and a block officer's assistant can work through her
+queue and record decisions against her own name. The Sewa Setu portal stays the system of record:
+an application made through an assistant is the same record the counter and the department see.
 
-## Running
+**Live:** https://34-133-208-57.sslip.io
 
-```
-ADMIN_PASSWORD=pick-something docker compose up --build
-```
+| What | Address |
+|---|---|
+| Portal (web form, status, department login) | https://34-133-208-57.sslip.io/ |
+| Citizen MCP endpoint | https://34-133-208-57.sslip.io/mcp/citizen |
+| Officer MCP endpoint | https://34-133-208-57.sslip.io/mcp/officer |
+| Eval dashboard | https://34-133-208-57.sslip.io/eval-dashboard/ |
+| Simulated SMS inbox (read OTPs here) | https://34-133-208-57.sslip.io/__gateway/ |
 
-- Portal: http://localhost:8000
-- Status portal: http://localhost:8000/status (mobile number + password; the
-  password is the applicant's date of birth as DDMMYYYY)
-- Departmental login: http://localhost:8000/admin (user `admin`, password from
-  `ADMIN_PASSWORD`)
-- SMS gateway console (simulated telecom): http://localhost:8000/__gateway/ —
-  OTPs and notifications appear here once "delivered" (1–4 s carrier latency).
-  The gateway's inbox is also readable as JSON at
-  `/__gateway/api/messages?to=<mobile>`.
-- Database: Postgres, loaded from `seed/seed.sql` on first boot (~100k applications).
+The assistant channel is a pilot for **Sonari** and **Dhemaji Pathar** blocks; other blocks apply on
+the web form or at the counter as before.
 
-## Deploying on a server
-
-Set `PUBLIC_BASE_URL` to the address people will use (for example
-`https://sewasetu.example.in`). It is stamped into sign-in tokens and the discovery documents
-described below, so a wrong value means other applications cannot find the sign-in page. Put
-the portal behind HTTPS; some applications refuse to sign in over plain HTTP.
+## How it fits together
 
 ```
-PUBLIC_BASE_URL=https://sewasetu.example.in ADMIN_PASSWORD=pick-something docker compose up --build -d
+ AI assistant (MCP client)
+     |  signs the person in on the portal's own OAuth pages (OTP for citizens,
+     |  departmental login for officers); the token is bound to one endpoint
+     v
+ Caddy (HTTPS, one public origin)
+     |-- /mcp/citizen  -> citizen MCP server  (10 tools)  --+
+     |-- /mcp/officer  -> officer MCP server  (4 tools)   --+-- internal agent API (/agent-api/v1,
+     |-- /eval-dashboard/ -> static eval results            |   not reachable from the internet)
+     '-- everything else  -> Sewa Setu portal (Flask)  <----+   uses the portal's own validators
+                                     |
+                                  Postgres (the system of record)
 ```
 
-## What the portal does
+- **No business rules in the MCP servers.** Every application goes through the portal's
+  `validate_application()` and `create_application()`, exactly like the web form.
+- **Two endpoints, two audiences.** A citizen's token does not work at the officer endpoint, and the
+  citizen's assistant cannot see officer tools. The mobile number always comes from the sign-in.
+- **The person confirms, the code enforces.** Read-back with a confirmation code tied to the exact
+  details (including the full bank account number and its digit count), explicit declaration,
+  officers' reasons recorded against their name, sign-ins that end immediately when ended.
 
-Citizen flow: mobile → OTP → personal details → address → bank details →
-age-proof upload → preview and declaration → application number. A nightly
-job (`scripts/deemed_approval.py`, via cron in the `scheduler` container)
-deems approved any application still pending after the 15-day statutory SLA.
+The reasoning is in the [design note](docs/design-note.md); every change to the portal is listed in
+[CHANGES.md](CHANGES.md).
 
-Rules enforced at submission, in `validate_application()` in `app/app.py`:
-applicant is 60 years of age or above; required fields and an age-proof
-document are present; the scheme window is open; and the mobile number holds
-no other active (pending / approved / deemed-approved) application. A pending
-application can be withdrawn from the status portal, after which the same
-mobile may apply again.
+## Try it with Claude Code
 
-Departmental users see a dashboard, list and filter applications, approve or
-reject pending ones, and see the audit trail per application.
+```bash
+claude mcp add --transport http sewasetu-citizen https://34-133-208-57.sslip.io/mcp/citizen
+claude mcp add --transport http sewasetu-officer https://34-133-208-57.sslip.io/mcp/officer
+claude
+```
+
+In Claude Code run `/mcp`, pick a server and choose **Authenticate**. Citizens sign in with a mobile
+number and the OTP from the SMS inbox above; officers with a departmental login. Then, for example:
+*"My grandmother Sewali Gogoi, 70, from Kathoni village in Dhemaji Pathar, wants to apply for the old
+age pension."*
+
+## Run it locally
+
+```bash
+cp .env.example .env     # fill in ADMIN_PASSWORD, SECRET_KEY, AGENT_SERVICE_KEY (long random strings)
+docker compose up -d --build
+```
+
+Everything is then on http://localhost:8000 (MCP endpoints at `/mcp/citizen` and `/mcp/officer`).
+The first start loads about 100,000 seed applications. Officer accounts:
+
+```bash
+docker compose exec app python scripts/create_officer.py sonari.bo --name "Sonari Block Officer" --blocks Sonari
+```
+
+Server deployment (HTTPS, one VM): [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Evals
+
+Fifteen invented people, eleven citizens and four block officers, each with a reason for existing
+and checks on the portal's database afterwards. A model plays each person, another plays the
+assistant through the real MCP endpoints, and SQL decides pass or fail. Key people were also played
+by hand in real Claude Code on a small model. Results, conversations and what we changed because of
+them: [eval dashboard](https://34-133-208-57.sslip.io/eval-dashboard/) and
+[eval/changelog.md](eval/changelog.md).
+
+```bash
+# scripted end-to-end check (no model): citizen applies, officer decides, sign-out, duplicates
+docker compose --profile eval run --rm -v "$PWD:/repo:ro" evals python smoke_e2e.py
+# all invented people (needs GEMINI_API_KEY in .env), then rebuild the dashboard
+docker compose --profile eval run --rm evals python run_personas.py
+docker compose --profile eval run --rm evals python build_dashboard.py
+```
 
 ## Layout
 
 ```
-app/          Flask application, templates, config, nightly job
-seed/         seed.sql — production data snapshot
-smsgw/        simulated SMS gateway
+app/            the Sewa Setu portal (Flask): web form, status portal, admin, OAuth server
+  agent_api.py  internal API behind the MCP servers (uses the portal's own rules)
+  scripts/      nightly deemed-approval job, officer account management
+mcp_servers/    the two MCP servers (one code base, MCP_ROLE=citizen|officer)
+eval/           test client, smoke test, persona evals, dashboard builder, results
+docs/           design note, deployment guide, the portal's original documentation
+Caddyfile       HTTPS front door and routing
+seed/, smsgw/   the department's data snapshot and the simulated SMS gateway
 ```
-
-## Letting other applications act for a citizen or an officer
-
-Sewa Setu is also an **OAuth 2.1 authorization server**. A third-party application can act
-for a citizen (scope `citizen`) or for a block officer (scope `officer`) once that person
-signs in on the portal and approves it. Citizens sign in by mobile and OTP, officers with the
-departmental login. The application never handles the OTP or the password.
-
-- Discovery: `/.well-known/oauth-authorization-server` (RFC 8414)
-- Registration: `/oauth/register` (RFC 7591), or a client ID metadata document URL as `client_id`
-- Authorization: `/oauth/authorize` (authorization code with PKCE S256; the `resource` the
-  application asks for becomes the token's audience, RFC 8707)
-- Tokens: `/oauth/token`. Access tokens are RS256 JWTs. A sign-in is a **session with an
-  absolute end**: 2 hours for a citizen, 8 hours for an officer, counted from the consent.
-  Access tokens are short (20 / 30 minutes) and refresh tokens rotate within the session but
-  never extend it; after it ends the person signs in again. Portals are used on shared phones
-  and kiosks.
-- Sign-out: `/oauth/revoke` (RFC 7009). People can also end any sign-in from the status
-  portal (**Connected applications**) or, for officers, the admin dashboard.
-- Keys: `/.well-known/jwks.json`
-
-A service that receives one of these tokens verifies it with the JWKS, checks `iss` is this
-portal, checks `aud` is its own canonical URL, and reads `scope`, `role` and `sub`
-(`citizen:<mobile>` or `officer:<username>`).
-
-Long-lived **program tokens** for unattended use (role officer) are issued by an
-administrator at `/admin/tokens`.
