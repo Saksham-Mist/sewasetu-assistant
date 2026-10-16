@@ -117,6 +117,10 @@ services:
       TZ: Asia/Kolkata
     volumes:
       - ./eval:/eval
+    # on a server, reach our own public hostname via this machine (cloud networks often do not
+    # route a VM's traffic back to its own public IP); harmless locally
+    extra_hosts:
+      - "${SITE_ADDRESS:-localhost.invalid}:host-gateway"
     depends_on:
       - caddy
 
