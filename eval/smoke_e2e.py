@@ -12,6 +12,8 @@ import asyncio
 import os
 import sys
 
+import random
+
 from client import TINY_PDF_B64, SewaSetu, test_mobile
 
 CITIZEN_TOOLS = ["attach_age_proof", "check_eligibility", "get_upload_link", "my_applications",
@@ -35,10 +37,27 @@ def officer_password(user):
     sys.exit("set OFFICER_PASSWORD")
 
 
+async def quick_apply(site, mobile, details):
+    """A second citizen applies with the given details (used for the duplicate check)."""
+    tok = site.citizen_token(mobile)
+    async with site.session("citizen", tok["access_token"]) as t:
+        await t.call("save_details", **details)
+        await t.call("attach_age_proof", document_type="Voter ID", filename="voter.pdf", content_base64=TINY_PDF_B64)
+        code = (await t.call("review_application")).get("confirmation_code")
+        r = await t.call("submit_application", confirmation_code=code, declaration_accepted=True)
+        await t.call("sign_out")
+    return r
+
+
 async def main(a):
     site = SewaSetu(a.base, a.public)
     mobile = test_mobile()
-    print("citizen mobile (test): %s" % mobile)
+    # a fresh name each run, so earlier test data cannot look like a duplicate of this applicant
+    name = "Smoke " + random.choice(["Gogoi", "Saikia", "Bora", "Das"]) + " " + "".join(
+        random.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(6)).capitalize()
+    details = dict(applicant_name=name, dob="10/04/1956", gender="Female", marital_status="Widowed",
+                   village="Kathoni", block="Dhemaji Pathar", bank_account="3876 9039 5009 5", ifsc="sbin 0003077")
+    print("citizen mobile (test): %s, applicant: %s" % (mobile, name))
 
     tok = site.citizen_token(mobile)
     check("citizen signs in with OTP from the SMS gateway", bool(tok.get("access_token")))
@@ -51,9 +70,7 @@ async def main(a):
         check("my_applications: nothing yet", r.get("ok") and not r.get("applications"), r.get("next"))
         r = await t.call("check_eligibility", dob="10/04/1956")
         check("check_eligibility: 70-year-old is eligible", r.get("eligible_to_apply_now") is True, r.get("age"))
-        r = await t.call("save_details", applicant_name="Sewali Gogoi", dob="10/04/1956", gender="Female",
-                         marital_status="Widowed", village="Kathoni", block="Namti",
-                         bank_account="3876 9039 5009 5", ifsc="sbin 0003077")
+        r = await t.call("save_details", **dict(details, block="Namti"))
         check("save_details: Namti refused by the pilot rule", any("pilot" in p for p in r.get("still_to_fix", [])),
               r.get("next"))
         r = await t.call("save_details", block="Dhemaji Pathar")
@@ -65,6 +82,9 @@ async def main(a):
         r = await t.call("review_application")
         code = r.get("confirmation_code")
         check("review_application gives a confirmation code", bool(code), r.get("next"))
+        check("read-back shows the full account number with its digit count",
+              r["details"]["bank_account"] == "3876 9039 5009 5 (13 digits)", r["details"]["bank_account"])
+        check("read-back shows the file as uploaded", r["age_proof"].get("file") == "voter.pdf", r["age_proof"])
         r = await t.call("submit_application", confirmation_code=code, declaration_accepted=False)
         check("submit refused without the declaration", r.get("ok") is False, r.get("message"))
         r = await t.call("submit_application", confirmation_code="000000000000", declaration_accepted=True)
@@ -98,12 +118,37 @@ async def main(a):
         check("a non-pilot block is refused", r.get("ok") is False, r.get("message"))
         r = await t.call("get_case", application_id=app_id)
         check("get_case shows the case with no blockers", r.get("ok") and not r.get("blockers"), r.get("warnings"))
+        warnings = [w.split(":")[0] for w in r.get("warnings", [])]
         r = await t.call("decide", application_id=app_id, decision="approve", reason="ok",
                          confirmed_by_officer=True)
         check("decide refuses a too-short reason", r.get("error") == "reason_required", r.get("message"))
-        r = await t.call("decide", application_id=app_id, decision="approve",
-                         reason="Voter ID checked, age 70, bank details valid", confirmed_by_officer=True)
-        check("decide approves with a reason", r.get("ok") and r.get("status") == "APPROVED", r.get("recorded_against"))
+        reason = "Voter ID checked, age 70, bank details valid"
+        if warnings:
+            r = await t.call("decide", application_id=app_id, decision="approve", reason=reason,
+                             confirmed_by_officer=True)
+            check("decide refuses approval until warnings are acknowledged",
+                  r.get("error") == "warnings_not_acknowledged", r.get("warnings"))
+        r = await t.call("decide", application_id=app_id, decision="approve", reason=reason,
+                         confirmed_by_officer=True, acknowledged_warnings=warnings)
+        check("decide approves with a reason%s" % (" (warnings acknowledged)" if warnings else ""),
+              r.get("ok") and r.get("status") == "APPROVED", r.get("recorded_against") or r.get("message"))
+
+    # the same person applies again from another mobile (a daughter, a CSC operator...)
+    mobile2 = test_mobile()
+    r = await quick_apply(site, mobile2, details)
+    check("a second mobile can submit for the same person", r.get("ok"), r.get("application_no"))
+    dup_id = r["application_id"]
+    async with site.session("officer", otok["access_token"]) as t:
+        r = await t.call("get_case", application_id=dup_id)
+        check("officer sees 'already approved' as a blocker", any(b.startswith("already_approved") for b in r.get("blockers", [])),
+              r.get("blockers"))
+        check("the duplicate warning names the matching application", app_no in " ".join(r.get("warnings", [])))
+        r = await t.call("decide", application_id=dup_id, decision="approve", reason="looks fine to me",
+                         confirmed_by_officer=True, acknowledged_warnings=["possible_duplicate"])
+        check("approving a second pension for the same person is refused", r.get("error") == "cannot_approve", r.get("message"))
+        r = await t.call("decide", application_id=dup_id, decision="reject",
+                         reason="Duplicate of the approved application %s" % app_no, confirmed_by_officer=True)
+        check("the duplicate can be rejected with a reason", r.get("ok") and r.get("status") == "REJECTED")
 
     async with site.session("citizen", tok["access_token"]) as t:
         r = await t.call("my_applications")
@@ -116,7 +161,7 @@ async def main(a):
         check("after sign_out the old token is refused", False, "still accepted")
     except Exception as e:
         check("after sign_out the old token is refused", True, type(e).__name__)
-    print("RESULT mobile=%s application_id=%s application_no=%s" % (mobile, app_id, app_no))
+    print("RESULT mobiles=%s,%s application_id=%s application_no=%s" % (mobile, mobile2, app_id, app_no))
 
 
 if __name__ == "__main__":
