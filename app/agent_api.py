@@ -111,6 +111,16 @@ def _err(code, message, status=400, **extra):
     return jsonify(out), status
 
 
+def _as_int(value, name, hint, default=None):
+    """Whole number from a request, or (None, error response) with a message an assistant can act on."""
+    if value in (None, "") and default is not None:
+        return default, None
+    try:
+        return int(str(value).strip()), None
+    except ValueError:
+        return None, _err("bad_" + name, "%s must be a whole number; %s" % (name, hint))
+
+
 @agent.before_request
 def _guard():
     if not request.path.startswith("/agent-api/"):
@@ -553,16 +563,21 @@ def citizen_withdraw():
     if e:
         return e
     body = request.get_json(silent=True) or {}
+    app_id, e = _as_int(body.get("application_id"), "application_id",
+                        "use the application_id shown by my_applications (not the SSP... application number)")
+    if e:
+        return e
     conn = portal.get_db()
     cur = conn.cursor()
     cur.execute("UPDATE applications SET status = 'WITHDRAWN', decided_at = %s, decided_by = 'APPLICANT' "
                 "WHERE id = %s AND mobile = %s AND status = 'PENDING' RETURNING application_no",
-                (datetime.now(), int(body.get("application_id") or 0), c["id"]))
+                (datetime.now(), app_id, c["id"]))
     row = cur.fetchone()
     if not row:
         cur.close(); conn.close()
-        return _err("not_withdrawable", "only your own pending application can be withdrawn", 409)
-    portal.write_audit(cur, int(body["application_id"]), "WITHDRAW", "applicant:%s" % c["id"],
+        return _err("not_withdrawable", "only your own pending application can be withdrawn; "
+                    "call my_applications to see your applications, their ids and status", 409)
+    portal.write_audit(cur, app_id, "WITHDRAW", "applicant:%s" % c["id"],
                        "via assistant '%s'" % c["client_name"])
     conn.commit()
     cur.close(); conn.close()
@@ -713,8 +728,14 @@ def officer_list():
     status = request.args.get("status", "PENDING").upper()
     if status not in ("PENDING", "APPROVED", "REJECTED", "DEEMED_APPROVED", "WITHDRAWN"):
         return _err("bad_status", "status must be PENDING, APPROVED, REJECTED, DEEMED_APPROVED or WITHDRAWN")
-    limit = max(1, min(int(request.args.get("limit", 10)), 25))
-    after = int(request.args.get("after_id", 0))
+    limit, e = _as_int(request.args.get("limit"), "limit", "e.g. 10 (at most 25)", default=10)
+    if e:
+        return e
+    limit = max(1, min(limit, 25))
+    after, e = _as_int(request.args.get("after_id"), "after_id",
+                       "pass next_after_id from the previous page, or leave it out", default=0)
+    if e:
+        return e
     conn = portal.get_db()
     cur = conn.cursor()
     allowed = officer_blocks(cur, c["id"])
