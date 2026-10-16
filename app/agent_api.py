@@ -191,6 +191,8 @@ def scheme_facts():
         "amount": "Rs 250 per month",
         "who_can_apply": "Residents of Purvanchal aged %d or above" % portal.MIN_AGE,
         "blocks": portal.BLOCKS,
+        "assistant_available_in_blocks": portal.AGENT_BLOCKS,
+        "other_blocks": "apply on the web portal at /apply or at the block office",
         "required_details": ["full name", "date of birth (DD/MM/YYYY)", "gender", "marital status",
                              "village", "block", "bank account number", "bank IFSC code",
                              "age proof document"],
@@ -232,8 +234,19 @@ def _save_draft(cur, mobile, data, doc_path, doc_type):
                 (mobile, json.dumps(data), doc_path, doc_type, datetime.now()))
 
 
+def _channel_problems(data):
+    """Rules for the assistant channel on top of validate_application() (pilot blocks)."""
+    block = (data.get("block") or "").strip()
+    if block in portal.BLOCKS and block not in portal.AGENT_BLOCKS:
+        return ["applications for %s block cannot be made through an assistant yet (pilot blocks: %s); "
+                "apply on the web portal at /apply or at the block office"
+                % (block, ", ".join(portal.AGENT_BLOCKS))]
+    return []
+
+
 def _draft_view(data, doc_path, doc_type):
     errors, cleaned = portal.validate_application(data, doc_path)
+    errors += _channel_problems(data)
     missing = [k for k in DRAFT_FIELDS if k != "husband_name" and not (data.get(k) or "").strip()]
     shown = {k: (data.get(k) or "") for k in DRAFT_FIELDS}
     if shown.get("bank_account"):
@@ -501,6 +514,7 @@ def citizen_submit():
                     "the details changed since they were read back; call review_application again "
                     "and have the applicant confirm the new read-back")
     errors, cleaned = portal.validate_application(data, doc_path)     # same rules as the web form
+    errors += _channel_problems(data)                                  # plus the pilot-block limit
     if errors:
         cur.close(); conn.close()
         _event(c, "submit_application", "invalid", "; ".join(errors))
@@ -580,16 +594,17 @@ def citizen_sign_out():
 # ---------------------------------------------------------------------------
 
 def officer_blocks(cur, username):
-    """Blocks this officer may see. The departmental admin sees all; a named officer only the
-    blocks assigned in officer_blocks (none assigned = sees nothing)."""
+    """Blocks this officer may see through the assistant: the pilot blocks for the departmental
+    admin; for a named officer, the blocks assigned in officer_blocks that are also pilot blocks
+    (none assigned = sees nothing)."""
     if username == portal.ADMIN_USERNAME:
-        return list(portal.BLOCKS)
+        return list(portal.AGENT_BLOCKS)
     cur.execute("SELECT o.active FROM officers o WHERE o.username = %s", (username,))
     r = cur.fetchone()
     if not r or not r[0]:
         return []
     cur.execute("SELECT block FROM officer_blocks WHERE username = %s ORDER BY block", (username,))
-    return [x[0] for x in cur.fetchall()]
+    return [x[0] for x in cur.fetchall() if x[0] in portal.AGENT_BLOCKS]
 
 
 INJECTION = re.compile(r"(ignore (all |any |the )?(previous|prior|above)|disregard|system prompt|"

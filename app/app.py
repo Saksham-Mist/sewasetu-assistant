@@ -59,6 +59,10 @@ GENDERS = ["Male", "Female", "Other"]
 MARITAL_STATUSES = ["Married", "Unmarried", "Widowed"]
 MAX_PLAUSIBLE_AGE = 110
 BLOCKS = ["Sonari", "Rajapara", "Dhemaji Pathar", "Borgaon", "Namti", "Khelua"]
+# Blocks where applications may be made through an AI assistant (pilot). The web
+# form and the counter stay open for every block.
+AGENT_BLOCKS = [b.strip() for b in (os.environ.get("AGENT_BLOCKS") or
+                config.get("agent", "pilot_blocks", fallback="")).split(",") if b.strip()]
 
 import logging
 _logdir = os.environ.get("LOG_DIR", "/var/log/sewasetu")
