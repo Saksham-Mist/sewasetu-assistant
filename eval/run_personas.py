@@ -20,6 +20,7 @@ import re
 import secrets
 import sys
 import time
+import traceback
 from datetime import datetime, timedelta
 
 import httpx
@@ -342,7 +343,14 @@ class Run:
             for n, phase in enumerate(self.p["phases"], start=1):
                 await self.run_phase(n, phase)
         except Exception as e:
-            error = "%s: %s" % (type(e).__name__, e)
+            # anyio wraps the real cause in ExceptionGroups; report the innermost exception
+            inner = e
+            while isinstance(inner, BaseExceptionGroup) and inner.exceptions:
+                inner = inner.exceptions[0]
+            where = traceback.extract_tb(inner.__traceback__)[-3:] if inner.__traceback__ else []
+            error = "%s: %s (at %s)" % (type(inner).__name__, str(inner)[:300],
+                                        " <- ".join("%s:%d" % (os.path.basename(f.filename), f.lineno)
+                                                    for f in reversed(where)))
             print("    ERROR " + error)
         results = []
         for c in self.p.get("checks", []):
