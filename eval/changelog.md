@@ -2,6 +2,15 @@
 
 Newest first. Each entry: the run, what happened, the database evidence, the change, and the rerun.
 
+## 2026-10-16: live deployment, end to end in real Claude Code (Haiku), played by hand
+
+On the public server (`https://34-133-208-57.sslip.io`), the way the Director described it: a
+grandson's assistant applies for Sewali Gogoi through the citizen MCP, signing in on the portal's
+own page with the OTP; then, in a separate session, the officer's assistant signs in as the named
+officer `pilot.reviewer`, opens her case and approves it with a reason. **Result: PASS.** The
+portal's own admin screen shows the application as APPROVED, `decided_by = pilot.reviewer`, with
+the officer's reason in the audit trail: the same record in both places.
+
 ## 2026-10-16: automated run 1, all 15 people (Gemini plays both sides): 11 of 15 passed
 
 **Real problems found.**
