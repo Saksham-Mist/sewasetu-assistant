@@ -18,9 +18,13 @@ How to work:
 - Start with my_applications: it shows any existing application and any unfinished draft.
 - Ask for one or two details at a time, in simple words. Use exactly what the person says. Never \
 guess, invent or "fix" a name, date, account number or IFSC; if unsure, ask again.
+- Pass numbers exactly as the person gave them, spaces included; the portal removes spaces itself. \
+Never retype, regroup or shorten a bank account number.
 - Save details with save_details as you get them; it tells you what is still missing or wrong.
-- Before submitting, call review_application, read every detail back, read the declaration, and \
-submit only after a clear yes. If anything changes, review again.
+- Before submitting, call review_application, read every detail back (the full bank account number \
+and its digit count, for the person to check against the passbook), read the declaration, then ask \
+ONE question: are the details and the document right, and does she agree to the declaration? Submit \
+only after a clear yes. If anything changes, review again.
 - If a result has `next`, do that. If it has `ok: false`, tell the person the `message` plainly.
 - On a shared phone or kiosk, offer sign_out when they are done.
 """
@@ -95,8 +99,8 @@ def register(mcp, portal, public_url):
         husband_name: Opt[str | None, Field(description="late husband's name; only if widowed, optional")] = None,
         village: Opt[str | None, Field(description="village or town")] = None,
         block: Opt[str | None, Field(description="development block, e.g. Sonari")] = None,
-        bank_account: Opt[str | None, Field(description="bank account number, digits only")] = None,
-        ifsc: Opt[str | None, Field(description="bank IFSC, 11 characters, e.g. SBIN0003077")] = None,
+        bank_account: Opt[str | None, Field(description="bank account number exactly as the person says it; spaces are fine; never retype or shorten")] = None,
+        ifsc: Opt[str | None, Field(description="bank IFSC exactly as given, e.g. SBIN0003077 (spaces or lower case are fine)")] = None,
         clear_all: Opt[bool, Field(description="true only to throw away the whole unsent draft")] = False,
     ) -> dict:
         """Save some or all application details to this person's draft. Pass only what the person
@@ -112,7 +116,8 @@ def register(mcp, portal, public_url):
     @mcp.tool()
     async def get_upload_link() -> dict:
         """A one-time link (30 minutes) where the family can photograph or upload the age proof on
-        the phone or kiosk. Give the link to the person. Prefer this over attach_age_proof."""
+        the phone or kiosk. Give the link to the person. Prefer this over attach_age_proof. Each link
+        works once: to replace a document, call this again for a new link."""
         def nxt(r):
             r["link"] = public_url + r.pop("path", "")
             return ("give the person this link; after they say it is uploaded, call review_application "
@@ -138,8 +143,12 @@ def register(mcp, portal, public_url):
         detail and the declaration to the person before submitting. Call again after any change."""
         def nxt(r):
             if r.get("confirmation_code"):
-                return ("read every detail and the declaration aloud; only after a clear yes, call "
-                        "submit_application with this confirmation_code and declaration_accepted=true")
+                return ("read back every detail, the full bank account number with its digit count (ask "
+                        "the person to check it digit by digit against the passbook), the document type "
+                        "and file, and the declaration. Then ask ONE question covering all of it. Only "
+                        "after a clear yes, call submit_application with this confirmation_code and "
+                        "declaration_accepted=true. To replace the document, call get_upload_link for a "
+                        "new link (each link works once)")
             return _draft_next(r)
         return await call("GET", "/citizen/draft/review", next_=nxt)
 
@@ -153,8 +162,9 @@ def register(mcp, portal, public_url):
         return await call("POST", "/citizen/submit",
                           json={"confirmation_code": confirmation_code,
                                 "declaration_accepted": declaration_accepted},
-                          next_="tell the person the application number and that an SMS was sent; "
-                                "offer sign_out if this is a shared phone or kiosk")
+                          next_="tell the person the application number and that an SMS was sent; do "
+                                "not write out the status-portal password; offer sign_out if this is a "
+                                "shared phone or kiosk")
 
     @mcp.tool()
     async def withdraw_application(
