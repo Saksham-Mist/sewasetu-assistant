@@ -57,9 +57,11 @@ CREATE TABLE IF NOT EXISTS agent_upload_tokens (
 CREATE TABLE IF NOT EXISTS officers (
     username      VARCHAR(50) PRIMARY KEY,
     display_name  VARCHAR(100),
-    password_hash VARCHAR(80),
+    password_hash VARCHAR(255),
     active        BOOLEAN DEFAULT TRUE
 );
+-- widen on databases created before this fix (scrypt hashes are ~160 characters)
+ALTER TABLE officers ALTER COLUMN password_hash TYPE VARCHAR(255);
 CREATE TABLE IF NOT EXISTS officer_blocks (
     username VARCHAR(50),
     block    VARCHAR(50),
@@ -147,8 +149,9 @@ def _caller(expected_role):
         return None, _err("wrong_role", "this action is not available for this sign-in", 403)
     conn = portal.get_db()
     cur = conn.cursor()
-    live = False
+    live, client_name = False, ""
     if kind == "program":
+        client_name = "program token"
         cur.execute("SELECT 1 FROM oauth_program_tokens WHERE jti = %s AND subject = %s AND audience = %s "
                     "AND revoked_at IS NULL AND expires_at > %s", (jti, subject, audience, datetime.now()))
         live = cur.fetchone() is not None
@@ -159,6 +162,7 @@ def _caller(expected_role):
                     (subject, client_id, audience, datetime.now()))
         row = cur.fetchone()
         live = row is not None
+        client_name = (row[0] if row else "") or ""
     cur.close(); conn.close()
     if not live:
         return None, _err("session_ended", "this sign-in has ended (signed out, ended from the status portal, "
@@ -166,7 +170,7 @@ def _caller(expected_role):
                           "sign in again through the assistant's connection to Sewa Setu", 401)
     who = subject.split(":", 1)[1]
     return {"subject": subject, "id": who, "role": role, "client_id": client_id,
-            "client_name": request.headers.get("X-Client-Name", "assistant")[:60]}, None
+            "client_name": (client_name or "assistant")[:60]}, None
 
 
 def _event(caller, tool, outcome, detail=""):
@@ -224,6 +228,18 @@ def scheme_facts():
         "window_open": now <= deadline,
         "days_left_in_window": max((deadline - now).days, 0),
     }
+
+
+@agent.get("/agent-api/v1/session/<role>")
+def api_session(role):
+    """Is this sign-in still live? The MCP servers ask on every request so that a sign-out
+    (or an ended session) turns into an HTTP 401 there, which makes assistants sign in again."""
+    if role not in ("citizen", "officer"):
+        return _err("bad_role", "role must be citizen or officer", 404)
+    c, e = _caller(role)
+    if e:
+        return e
+    return jsonify({"ok": True, "subject": c["subject"], "client_name": c["client_name"]})
 
 
 @agent.get("/agent-api/v1/scheme")

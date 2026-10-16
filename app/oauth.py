@@ -38,12 +38,18 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from flask import (Blueprint, request, jsonify, redirect, render_template, session,
                    flash, url_for, abort)
+from werkzeug.security import check_password_hash
 
 import app as portal
 
 oauth = Blueprint("oauth", __name__)
 
 ISSUER = os.environ.get("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
+# The two MCP endpoints (resource servers). A token's audience is one of these.
+MCP_RESOURCES = {
+    "citizen": (os.environ.get("CITIZEN_MCP_URL") or ISSUER + "/mcp/citizen"),
+    "officer": (os.environ.get("OFFICER_MCP_URL") or ISSUER + "/mcp/officer"),
+}
 # Sign-ins are short and absolute: a session ends at a fixed time counted from the
 # consent, however often it is refreshed. Portals are used on shared phones and kiosks.
 SESSION = {
@@ -154,6 +160,22 @@ def as_metadata():
         "authorization_response_iss_parameter_supported": True,
         "client_id_metadata_document_supported": True,
         "service_documentation": ISSUER + "/about",
+    })
+
+
+@oauth.get("/.well-known/oauth-protected-resource/mcp/<role>")
+def protected_resource_metadata(role):
+    """RFC 9728 metadata for the two MCP endpoints, served here so `authorization_servers` is
+    exactly this issuer (strict clients compare it character for character)."""
+    if role not in MCP_RESOURCES:
+        abort(404)
+    return jsonify({
+        "resource": MCP_RESOURCES[role],
+        "authorization_servers": [ISSUER],
+        "scopes_supported": [role],
+        "bearer_methods_supported": ["header"],
+        "resource_name": "Sewa Setu Old Age Pension (%s)" % role,
+        "resource_documentation": ISSUER + "/about",
     })
 
 
@@ -325,12 +347,19 @@ def authorize():
         return _err_redirect(redirect_uri, state, "unsupported_response_type", "only code is supported")
     if q.get("code_challenge_method", "S256") != "S256" or not q.get("code_challenge"):
         return _err_redirect(redirect_uri, state, "invalid_request", "PKCE with S256 is required")
-    scopes = [s for s in (q.get("scope") or "citizen").split() if s]
+    asked_resource = (q.get("resource") or "").rstrip("/")
+    by_resource = {url.rstrip("/"): role for role, url in MCP_RESOURCES.items()}
+    # MCP clients may leave scope out; infer it from the endpoint they asked for
+    scopes = [s for s in (q.get("scope") or by_resource.get(asked_resource, "citizen")).split() if s]
     unknown = [s for s in scopes if s not in SCOPES]
     if unknown or len(scopes) != 1:
         return _err_redirect(redirect_uri, state, "invalid_scope",
                              "request exactly one of: " + ", ".join(SCOPES))
-    resource = q.get("resource") or ISSUER
+    if asked_resource in by_resource and by_resource[asked_resource] != scopes[0]:
+        return _err_redirect(redirect_uri, state, "invalid_scope",
+                             "this endpoint needs scope %s" % by_resource[asked_resource])
+    # no resource given: the token is for the MCP endpoint of the requested role
+    resource = q.get("resource") or MCP_RESOURCES[scopes[0]]
     rid = secrets.token_urlsafe(24)
     params = {
         "client_id": client_id, "client_name": client["client_name"], "redirect_uri": redirect_uri,
@@ -344,6 +373,22 @@ def authorize():
     conn.commit()
     cur.close(); conn.close()
     return redirect(url_for("oauth.login", rid=rid))
+
+
+def officer_login_ok(username, password):
+    """Departmental admin (password from the environment) or an active named block officer."""
+    if not username or not password:
+        return False
+    if username == portal.ADMIN_USERNAME:
+        return bool(portal.ADMIN_PASSWORD) and secrets.compare_digest(password, portal.ADMIN_PASSWORD)
+    from agent_api import ensure_schema      # officers table lives with the agent API
+    ensure_schema()
+    conn = portal.get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT password_hash FROM officers WHERE username = %s AND active", (username,))
+    row = cur.fetchone()
+    cur.close(); conn.close()
+    return bool(row and row[0]) and check_password_hash(row[0], password)
 
 
 @oauth.route("/oauth/login", methods=["GET", "POST"])
@@ -386,9 +431,9 @@ def login():
                     _update_request(rid, pending_mobile=mobile)
                     req["pending_mobile"] = mobile
         else:
-            if (portal.ADMIN_PASSWORD and request.form.get("username") == portal.ADMIN_USERNAME and
-                    request.form.get("password") == portal.ADMIN_PASSWORD):
-                _update_request(rid, subject="officer:" + portal.ADMIN_USERNAME)
+            username = request.form.get("username", "").strip()
+            if officer_login_ok(username, request.form.get("password", "")):
+                _update_request(rid, subject="officer:" + username)
                 return redirect(url_for("oauth.consent", rid=rid))
             flash("Invalid credentials.")
     return render_template("oauth_login.html", rid=rid, role=role,
