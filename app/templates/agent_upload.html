@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+{% if state == "done" %}
+  <h2>Age proof received</h2>
+  <p>Thank you. The document is attached to the application you are preparing with your assistant.</p>
+  <p>Go back to the assistant and ask it to <b>read the application back</b> before submitting.
+     You can close this page.</p>
+{% elif state == "expired" %}
+  <h2>This upload link has expired or was already used</h2>
+  <p>Each link works once and for 30 minutes. Ask your assistant for a new upload link.</p>
+{% else %}
+  <h2>Upload Age Proof Document</h2>
+  {% if mobile_last4 %}<p class="note">For the application being prepared for mobile number ending <b>{{ mobile_last4 }}</b>.
+     If this is not your number, do not upload anything here.</p>{% endif %}
+  {% if error %}<div class="flash">{{ error }}</div>{% endif %}
+  <form method="post" enctype="multipart/form-data">
+    <label>Which document is it?</label>
+    <select name="document_type" required>
+      <option value="">--Select--</option>
+      {% for p in proofs %}<option>{{ p }}</option>{% endfor %}
+    </select>
+    <label>Photo or scan of the document</label>
+    <input type="file" name="document" accept=".jpg,.jpeg,.png,.pdf,image/*" capture="environment" required>
+    <p class="note">JPG, PNG or PDF, up to 5 MB. On a phone you can take a photo directly.
+       Aadhaar is not accepted as age proof.</p>
+    <p><button class="btn" type="submit">Upload</button></p>
+  </form>
+{% endif %}
+{% endblock %}
