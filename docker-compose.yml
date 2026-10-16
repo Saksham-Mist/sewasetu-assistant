@@ -23,8 +23,9 @@ services:
   app:
     build: ./app
     restart: unless-stopped
-    ports:
-      - "8000:8000"
+    # reached through caddy (the only published port); not exposed directly
+    expose:
+      - "8000"
     environment:
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       # secrets come from .env (see .env.example); compose refuses to start without them
@@ -78,7 +79,53 @@ services:
     expose:
       - "8025"
 
+  # the two MCP servers: same image, different role; each only contains its own role's tools
+  mcp-citizen:
+    build: ./mcp_servers
+    restart: unless-stopped
+    environment: &mcp_env
+      MCP_ROLE: citizen
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+      CITIZEN_MCP_URL: ${CITIZEN_MCP_URL:-}
+      OFFICER_MCP_URL: ${OFFICER_MCP_URL:-}
+      AGENT_SERVICE_KEY: ${AGENT_SERVICE_KEY:?set AGENT_SERVICE_KEY in .env}
+      PORTAL_INTERNAL_URL: http://app:8000
+      TZ: Asia/Kolkata
+    depends_on:
+      app:
+        condition: service_healthy
+
+  mcp-officer:
+    build: ./mcp_servers
+    restart: unless-stopped
+    environment:
+      <<: *mcp_env
+      MCP_ROLE: officer
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # single public entry point: portal, /mcp/citizen, /mcp/officer (HTTPS on the server)
+  caddy:
+    image: caddy:2.8
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:8000}
+      TZ: Asia/Kolkata
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+      - mcp-citizen
+      - mcp-officer
+
 volumes:
   pgdata:
   uploads:
   applogs:
+  caddy_data:
+  caddy_config:

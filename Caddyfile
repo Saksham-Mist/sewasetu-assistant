@@ -1,0 +1,29 @@
+# One public origin for the portal, both MCP endpoints and their sign-in discovery documents.
+# Locally SITE_ADDRESS defaults to :8000 (plain HTTP). On the server set
+# SITE_ADDRESS to the domain (e.g. sewasetu.example.in) and Caddy obtains HTTPS automatically.
+{
+	admin off
+}
+
+{$SITE_ADDRESS} {
+	encode gzip
+
+	# sign-in discovery for /mcp/* is served by the portal (exact issuer string)
+
+	# internal only: the agent API is reached by the MCP servers on the private network
+	handle /agent-api/* {
+		respond "Not found" 404
+	}
+
+	handle /mcp/citizen* {
+		reverse_proxy mcp-citizen:8080
+	}
+
+	handle /mcp/officer* {
+		reverse_proxy mcp-officer:8080
+	}
+
+	handle {
+		reverse_proxy app:8000
+	}
+}
