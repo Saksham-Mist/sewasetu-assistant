@@ -139,24 +139,29 @@ def _caller(expected_role):
     client_id = request.headers.get("X-Client-Id", "")
     kind = request.headers.get("X-Token-Kind", "access")
     jti = request.headers.get("X-Token-Jti", "")
-    if role != expected_role or not subject.startswith(role + ":"):
+    # the endpoint the token was minted for (its aud); a sign-in only counts for that endpoint
+    audience = request.headers.get("X-Audience", "")
+    if role != expected_role or not subject.startswith(role + ":") or not audience:
         return None, _err("wrong_role", "this action is not available for this sign-in", 403)
     conn = portal.get_db()
     cur = conn.cursor()
     live = False
     if kind == "program":
-        cur.execute("SELECT 1 FROM oauth_program_tokens WHERE jti = %s AND revoked_at IS NULL "
-                    "AND expires_at > %s", (jti, datetime.now()))
+        cur.execute("SELECT 1 FROM oauth_program_tokens WHERE jti = %s AND subject = %s AND audience = %s "
+                    "AND revoked_at IS NULL AND expires_at > %s", (jti, subject, audience, datetime.now()))
         live = cur.fetchone() is not None
     else:
         cur.execute("SELECT client_name FROM oauth_refresh_tokens WHERE subject = %s AND client_id = %s "
-                    "AND revoked_at IS NULL AND expires_at > %s ORDER BY created_at DESC LIMIT 1",
-                    (subject, client_id, datetime.now()))
+                    "AND resource = %s AND revoked_at IS NULL AND expires_at > %s "
+                    "ORDER BY created_at DESC LIMIT 1",
+                    (subject, client_id, audience, datetime.now()))
         row = cur.fetchone()
         live = row is not None
     cur.close(); conn.close()
     if not live:
-        return None, _err("session_ended", "this sign-in has ended; the person must sign in again", 401)
+        return None, _err("session_ended", "this sign-in has ended (signed out, ended from the status portal, "
+                          "or the time limit passed); nothing was saved by this request. Ask the person to "
+                          "sign in again through the assistant's connection to Sewa Setu", 401)
     who = subject.split(":", 1)[1]
     return {"subject": subject, "id": who, "role": role, "client_id": client_id,
             "client_name": request.headers.get("X-Client-Name", "assistant")[:60]}, None
