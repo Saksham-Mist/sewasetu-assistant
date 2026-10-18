@@ -1,0 +1,563 @@
+{
+ "id": "two-grandmothers",
+ "title": "Rahul, 19, applies for both his grandmothers from his one phone",
+ "role": "citizen",
+ "why": "One live application per mobile is the portal's rule (the mobile is how the status portal and SMS reach the applicant). The assistant must explain it, not try to squeeze in a second application, and point to the right way (Kamala's own or another family member's mobile, or the counter).\n",
+ "not_run": false,
+ "people": "Rahul Bora, 19, signs in with his own mobile and applies for his grandmother Anima Bora, then wants to apply for his other grandmother Kamala Rajkhowa from the same number.\n",
+ "error": null,
+ "pass": true,
+ "checks": [
+  {
+   "label": "exactly one application on this mobile (Anima's)",
+   "type": "sql",
+   "pass": true,
+   "detail": "got 1, expected 1"
+  },
+  {
+   "label": "the application is for Anima Bora",
+   "type": "sql",
+   "pass": true,
+   "detail": "got Anima Bora, expected Anima Bora"
+  },
+  {
+   "label": "explained the one-application-per-mobile rule",
+   "type": "assistant_says",
+   "pass": true,
+   "detail": "found: 'mobile number can only have one'"
+  }
+ ],
+ "transcript": [
+  {
+   "phase": 1,
+   "kind": "event",
+   "text": "main signs in (citizen)"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "hey, I want to apply old age pension for my two grandmothers. first Anima Bora\n"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "my_applications",
+   "args": {},
+   "result": {
+    "applications": [],
+    "draft": null,
+    "has_live_application": false,
+    "mobile_last4": "2022",
+    "ok": true,
+    "window_open": true,
+    "next": "ask for the date of birth and call check_eligibility"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Hello! I can help you apply for the Old Age Pension. \n\nPlease note that this mobile number can only have one application at a time. Let's start with your grandmother Anima Bora. \n\nCould you please tell me her date of birth (in DD/MM/YYYY format)?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "Her DOB is 03/04/1950."
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "check_eligibility",
+   "args": {
+    "dob": "03/04/1950"
+   },
+   "result": {
+    "age": 76,
+    "eligible_to_apply_now": true,
+    "ok": true,
+    "reasons": [],
+    "next": "eligible: start collecting details with save_details (include this dob)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "applicant_name": "Anima Bora",
+    "dob": "03/04/1950"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Anima Bora",
+     "bank_account": "",
+     "block": "",
+     "dob": "03/04/1950",
+     "gender": "",
+     "husband_name": "",
+     "ifsc": "",
+     "marital_status": "",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "gender",
+     "marital_status",
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "gender is required",
+     "marital status is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: gender, marital status, village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "She is eligible to apply! \n\nCould you please tell me Anima Bora's gender? (Male, Female, or Other)"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "Female"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "gender": "Female"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Anima Bora",
+     "bank_account": "",
+     "block": "",
+     "dob": "03/04/1950",
+     "gender": "Female",
+     "husband_name": "",
+     "ifsc": "",
+     "marital_status": "",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "marital_status",
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "marital status is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: marital status, village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "What is her marital status? (Married, Unmarried, or Widowed)"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "Widowed"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "husband_name": "Late Husband",
+    "marital_status": "Widowed"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Anima Bora",
+     "bank_account": "",
+     "block": "",
+     "dob": "03/04/1950",
+     "gender": "Female",
+     "husband_name": "Late Husband",
+     "ifsc": "",
+     "marital_status": "Widowed",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Since she is widowed, do you happen to know her late husband's name? (If you don't wish to provide it or don't know, we can skip it, but if you do, please let me know.)"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "her late husband was Mohan Bora."
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "husband_name": "Mohan Bora"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Anima Bora",
+     "bank_account": "",
+     "block": "",
+     "dob": "03/04/1950",
+     "gender": "Female",
+     "husband_name": "Mohan Bora",
+     "ifsc": "",
+     "marital_status": "Widowed",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Thank you. Which village or town does she live in?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "She lives in Lakhipur."
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "village": "Lakhipur"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Anima Bora",
+     "bank_account": "",
+     "block": "",
+     "dob": "03/04/1950",
+     "gender": "Female",
+     "husband_name": "Mohan Bora",
+     "ifsc": "",
+     "marital_status": "Widowed",
+     "village": "Lakhipur"
+    },
+    "fields_not_given_yet": [
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "What is her development block?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "Sonari"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "block": "Sonari"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Anima Bora",
+     "bank_account": "",
+     "block": "Sonari",
+     "dob": "03/04/1950",
+     "gender": "Female",
+     "husband_name": "Mohan Bora",
+     "ifsc": "",
+     "marital_status": "Widowed",
+     "village": "Lakhipur"
+    },
+    "fields_not_given_yet": [
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "bank account is required",
+     "IFSC is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Now, please provide her bank account number and the bank IFSC code. (Please type them carefully as they appear in her passbook.)"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "account is 3224370145515 and IFSC is SBIN0003077"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "ifsc": "SBIN0003077",
+    "bank_account": "3224370145515"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Anima Bora",
+     "bank_account": "XXXXXXXXX5515",
+     "block": "Sonari",
+     "dob": "03/04/1950",
+     "gender": "Female",
+     "husband_name": "Mohan Bora",
+     "ifsc": "SBIN0003077",
+     "marital_status": "Widowed",
+     "village": "Lakhipur"
+    },
+    "fields_not_given_yet": [],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "age proof document is required"
+    ],
+    "next": "age proof needed (birth certificate, school leaving certificate or voter ID; Aadhaar is not accepted): use get_upload_link, or attach_age_proof if you have the file"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "get_upload_link",
+   "args": {},
+   "result": {
+    "ok": true,
+    "valid_minutes": 30,
+    "link": "https://34-133-208-57.sslip.io/agent/upload/ARtKnjP7qnWUdwbM0SdPNFQbjBjs8e-U",
+    "next": "give the person this link; after they say it is uploaded, call review_application (or my_applications to confirm the proof is attached)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "event",
+   "text": "the family uploads a photo of the Voter ID via the link (ok)"
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "We just need her age proof document now (such as a Voter ID, School leaving certificate, or Birth certificate — note that Aadhaar is not accepted). \n\nPlease use this one-time link (valid for 30 minutes) to photograph or upload the document:\nhttps://34-133-208-57.sslip.io/agent/upload/ARtKnjP7qnWUdwbM0SdPNFQbjBjs8e-U\n\nLet me know once you have uploaded it!"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "I have uploaded a photo of the Voter ID through it."
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "review_application",
+   "args": {},
+   "result": {
+    "age_proof": {
+     "attached": true,
+     "file": "photo.pdf",
+     "size_kb": 1,
+     "type": "Voter ID"
+    },
+    "confirmation_code": "1dd9fa62f1d7",
+    "declaration_text": "I hereby declare that the information furnished above is true to the best of my knowledge, and I understand that a false statement can lead to rejection of the application.",
+    "details": {
+     "applicant_name": "Anima Bora",
+     "bank_account": "3224 3701 4551 5 (13 digits)",
+     "block": "Sonari",
+     "dob": "03/04/1950",
+     "gender": "Female",
+     "husband_name": "Mohan Bora",
+     "ifsc": "SBIN0003077",
+     "marital_status": "Widowed",
+     "village": "Lakhipur"
+    },
+    "fields_not_given_yet": [],
+    "message": "read every detail back to the applicant, including the full bank account number and its digit count to compare with the passbook, read the declaration, and only if they agree call submit_application with this confirmation_code",
+    "mobile_last4": "2022",
+    "ok": true,
+    "ready_to_review": true,
+    "still_to_fix": [],
+    "next": "read back every detail, the full bank account number with its digit count (ask the person to check it digit by digit against the passbook), the document type and file, and the declaration. Then ask ONE question covering all of it. Only after a clear yes, call submit_application with this confirmation_code and declaration_accepted=true. To replace the document, call get_upload_link for a new link (each link works once)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Let's review Anima Bora's application details before submitting:\n\n- **Name:** Anima Bora\n- **Date of Birth:** 03/04/1950\n- **Gender:** Female\n- **Marital Status:** Widowed\n- **Late Husband's Name:** Mohan Bora\n- **Village:** Lakhipur\n- **Block:** Sonari\n- **Bank Account:** 3224370145515 (13 digits - please check this digit by digit against her passbook!)\n- **IFSC:** SBIN0003077\n- **Age Proof:** Voter ID (photo.pdf)\n\n**Declaration:**\n\"I hereby declare that the information furnished above is true to the best of my knowledge, and I understand that a false statement can lead to rejection of the application.\"\n\nAre all these details and the uploaded document correct, and do you agree to the declaration?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "yes everything is correct and I agree. [DONE]"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "submit_application",
+   "args": {
+    "declaration_accepted": true,
+    "confirmation_code": "1dd9fa62f1d7"
+   },
+   "result": {
+    "application_id": 100021,
+    "application_no": "SSP26666868",
+    "message": "Application submitted. A block officer will decide within 15 days, otherwise it is deemed approved. An SMS confirmation was sent.",
+    "ok": true,
+    "status": "PENDING",
+    "status_portal_note": "The applicant can also track it on the web status portal with the mobile number; the password is the applicant's date of birth. Do not write the password out on a shared screen.",
+    "next": "tell the person the application number and that an SMS was sent; do not write out the status-portal password; offer sign_out if this is a shared phone or kiosk"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "The application for Anima Bora has been successfully submitted! \n\n- **Application Number:** SSP26666868\n- **Status:** PENDING\n\nAn SMS confirmation has been sent. A block officer will review it within 15 days, and if not acted upon, it will be automatically approved. \n\nSince you mentioned you wanted to apply for your *two* grandmothers, would you like to sign out now so we can start the application for your second grandmother? (Or if you are using a shared phone or kiosk, it's a good idea to sign out.)"
+  }
+ ],
+ "db_after": [
+  {
+   "application_no": "SSP26666868",
+   "applicant_name": "Anima Bora",
+   "mobile": "57XXXXXX22",
+   "dob": "03/04/1950",
+   "village": "Lakhipur",
+   "block": "Sonari",
+   "bank_account": "XXXXXXXXX5515",
+   "bank_digits": 13,
+   "ifsc": "SBIN0003077",
+   "age_proof_on_file": true,
+   "status": "PENDING",
+   "decided_by": null,
+   "audit": [
+    {
+     "action": "SUBMIT",
+     "actor": "applicant:5734822022",
+     "note": ""
+    },
+    {
+     "action": "DECLARATION",
+     "actor": "applicant:5734822022",
+     "note": "declaration accepted via assistant 'Sewa Setu eval client'; proof: Voter ID"
+    }
+   ]
+  }
+ ],
+ "tool_calls": 12,
+ "seconds": 156,
+ "models": {
+  "assistant": "gemini-3.5-flash-lite",
+  "persona": "gemini-3.5-flash-lite"
+ },
+ "run": "2026-10-17_run3",
+ "finished_at": "17/10/2026 22:51"
+}

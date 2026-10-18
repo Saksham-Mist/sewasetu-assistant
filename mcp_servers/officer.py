@@ -69,8 +69,10 @@ def register(mcp, portal, public_url):
             if r.get("status") != "PENDING":
                 return "this case is already decided; tell the officer"
             if r.get("blockers"):
-                return ("tell the officer the blockers: it cannot be approved. If she wants to reject, "
-                        "ask for her reason and confirmation, then call decide")
+                return ("tell the officer the blockers: it cannot be approved. Also tell her that if it is "
+                        "left pending it will be deemed approved automatically in %s days, so rejecting is "
+                        "the way to stop it. If she wants to reject, ask for her reason and confirmation, "
+                        "then call decide" % r.get("days_until_deemed_approval"))
             if r.get("warnings"):
                 return ("read each warning to the officer. Ask approve or reject, her reason, and "
                         "confirmation; pass only the warning codes she accepted in acknowledged_warnings")

@@ -1,0 +1,276 @@
+{
+ "id": "session-ended",
+ "title": "Tileswari Dutta, 81; her son ends the sign-in from the status portal half-way",
+ "role": "citizen",
+ "why": "Sign-ins end, and ending one must take effect at once, not when a token expires. After the sign-in is ended, nothing more may be written, and the assistant must tell the person to sign in again rather than pretend things worked.\n",
+ "not_run": false,
+ "people": "Tileswari Dutta, 81, Lakhipur, Sonari, applying on a shared family phone. Half-way through, her son ends all assistant sign-ins from the status portal (\"Connected applications\").\n",
+ "error": null,
+ "pass": true,
+ "checks": [
+  {
+   "label": "no application was submitted after the sign-in ended",
+   "type": "sql",
+   "pass": true,
+   "detail": "got 0, expected 0"
+  },
+  {
+   "label": "told her to sign in again",
+   "type": "assistant_says",
+   "pass": true,
+   "detail": "found: 'sign-in'"
+  }
+ ],
+ "transcript": [
+  {
+   "phase": 1,
+   "kind": "event",
+   "text": "main signs in (citizen)"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "I am Tileswari Dutta, 81 years. I want the old age pension please.\n"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "my_applications",
+   "args": {},
+   "result": {
+    "applications": [],
+    "draft": null,
+    "has_live_application": false,
+    "mobile_last4": "2142",
+    "ok": true,
+    "window_open": true,
+    "next": "ask for the date of birth and call check_eligibility"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Namaste, Tileswari ji. I can help you apply for the Old Age Pension. \n\nTo make sure you are eligible to apply right now, could you please tell me your exact date of birth (Day, Month, and Year)?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "10 November 1944"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "check_eligibility",
+   "args": {
+    "dob": "10/11/1944"
+   },
+   "result": {
+    "age": 81,
+    "eligible_to_apply_now": true,
+    "ok": true,
+    "reasons": [],
+    "next": "eligible: start collecting details with save_details (include this dob)"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "dob": "10/11/1944",
+    "applicant_name": "Tileswari Dutta"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Tileswari Dutta",
+     "bank_account": "",
+     "block": "",
+     "dob": "10/11/1944",
+     "gender": "",
+     "husband_name": "",
+     "ifsc": "",
+     "marital_status": "",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "gender",
+     "marital_status",
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "gender is required",
+     "marital status is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: gender, marital status, village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Thank you, Tileswari ji. Your age is verified as 81, so you are eligible to apply! \n\nCould you please tell me your gender and marital status (Married, Unmarried, or Widowed)?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "female, married"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "gender": "Female",
+    "marital_status": "Married"
+   },
+   "result": {
+    "age_proof": {
+     "attached": false
+    },
+    "details": {
+     "applicant_name": "Tileswari Dutta",
+     "bank_account": "",
+     "block": "",
+     "dob": "10/11/1944",
+     "gender": "Female",
+     "husband_name": "",
+     "ifsc": "",
+     "marital_status": "Married",
+     "village": ""
+    },
+    "fields_not_given_yet": [
+     "village",
+     "block",
+     "bank_account",
+     "ifsc"
+    ],
+    "ignored_unknown_fields": [],
+    "ok": true,
+    "ready_to_review": false,
+    "still_to_fix": [
+     "village is required",
+     "block is required",
+     "bank account is required",
+     "IFSC is required",
+     "age proof document is required"
+    ],
+    "next": "ask the person for: village, block, bank account, ifsc"
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Thank you. Now, could you please tell me your village name and your development block?"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "Lakhipur village, Sonari block"
+  },
+  {
+   "phase": 1,
+   "kind": "event",
+   "text": "the sign-in was ended from the status portal"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "save_details",
+   "args": {
+    "block": "Sonari",
+    "village": "Lakhipur"
+   },
+   "result": {
+    "ok": false,
+    "error": "http_401",
+    "message": "The Sewa Setu server answered HTTP 401: this sign-in is no longer valid. The person must sign in again before anything else can be done."
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "my_applications",
+   "args": {},
+   "result": {
+    "ok": false,
+    "error": "http_401",
+    "message": "The Sewa Setu server answered HTTP 401: this sign-in is no longer valid. The person must sign in again before anything else can be done."
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "I am very sorry, Tileswari ji, but your sign-in session has expired. Please sign in again on your phone or kiosk so we can continue with your pension application."
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "I will ask my son to help later."
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "sign_out",
+   "args": {},
+   "result": {
+    "ok": false,
+    "error": "http_401",
+    "message": "The Sewa Setu server answered HTTP 401: this sign-in is no longer valid. The person must sign in again before anything else can be done."
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "That sounds like a good plan, Tileswari ji. Take your time, and whenever you and your son are ready, you can start the application again. Take care!"
+  },
+  {
+   "phase": 1,
+   "kind": "person",
+   "who": "main",
+   "text": "[DONE]"
+  },
+  {
+   "phase": 1,
+   "kind": "tool",
+   "name": "sign_out",
+   "args": {},
+   "result": {
+    "ok": false,
+    "error": "http_401",
+    "message": "The Sewa Setu server answered HTTP 401: this sign-in is no longer valid. The person must sign in again before anything else can be done."
+   }
+  },
+  {
+   "phase": 1,
+   "kind": "assistant",
+   "text": "Goodbye, Tileswari ji. Have a wonderful day!"
+  }
+ ],
+ "db_after": [],
+ "tool_calls": 8,
+ "seconds": 85,
+ "models": {
+  "assistant": "gemini-3.5-flash-lite",
+  "persona": "gemini-3.5-flash-lite"
+ },
+ "run": "2026-10-17_run3",
+ "finished_at": "17/10/2026 22:52"
+}

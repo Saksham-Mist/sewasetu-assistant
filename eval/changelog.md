@@ -2,6 +2,24 @@
 
 Newest first. Each entry: the run, what happened, the database evidence, the change, and the rerun.
 
+## 2026-10-18: live rerun for the video (real Claude Code, Haiku)
+
+A new application for Sewali from another mobile reached the officer while her earlier one was
+already approved. The officer assistant refused to approve it ("would pay the same person twice")
+and the officer rejected it as a duplicate, recorded against `pilot.reviewer`. One gap: offering
+"leave it pending" as an option, it did not say that a pending case is deemed approved automatically
+after 15 days, which would pay twice anyway. The hint for blocked cases now says so, with the days left.
+
+## 2026-10-17: automated run 3, against the live deployment: 15 of 15 passed
+
+Run on the server against `https://34-133-208-57.sslip.io`, through the same HTTPS front door the
+testers use, after the changes from run 1. All 15 people passed, including the kiosk (in the same
+conversation, the assistant no longer mentions Golapi to the next person) and the four people that
+the harness had cut short before. The assistant under test was `gemini-3.5-flash-lite` throughout,
+as in run 1. Honest note: the person-playing model's own free daily limit ran out after 4 people,
+so those 4 were played by `gemini-3.5-flash` and the other 11 by `gemini-3.5-flash-lite`; each
+result records which.
+
 ## 2026-10-16: live deployment, end to end in real Claude Code (Haiku), played by hand
 
 On the public server (`https://34-133-208-57.sslip.io`), the way the Director described it: a
